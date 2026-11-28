@@ -1,3 +1,4 @@
+import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
 (() => {
   'use strict';
   const consoleBox = document.querySelector('.orbit-console');
@@ -17,16 +18,76 @@
   }
 
   const digits = new Intl.NumberFormat('fa-IR');
-  const goal = 12;
+  const apiBase=location.hostname==='javad1942.github.io' ? 'https://bitterstudio.ir' : '';
+  const progressKey='bitter.orbit.v2';
+  function readProgress(){
+    try{return JSON.parse(localStorage.getItem(progressKey)) || {};}catch{return {};}
+  }
+  let saved=readProgress();
+  function saveProgress(change){
+    saved={...saved,...readProgress(),...change};
+    try{localStorage.setItem(progressKey,JSON.stringify(saved));}catch{/* Keep the current visit playable. */}
+  }
+  const prize=consoleBox.querySelector('.orbit-prize');
+  const prizeNote=prize.querySelector('[data-prize-note]');
+  const prizeLink=prize.querySelector('[data-prize-order]');
+  const retry=prize.querySelector('[data-claim-retry]');
+  const clock=consoleBox.querySelector('[data-clock]');
+  let flight, ticket, steering=[], accumulator=0, best=Number(saved.best)||0;
+  let claimInFlight=null, starting=false;
+  const bestLabel=consoleBox.querySelector('[data-best]');
+  bestLabel.textContent=digits.format(best);
+  async function post(endpoint,data){
+    const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),10000);
+    try{
+      const response=await fetch(apiBase+'/api/orbit/'+endpoint,{method:'POST',credentials:apiBase?'omit':'same-origin',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:ctrl.signal});
+      if(!response.ok)throw Object.assign(new Error('Flight service '+response.status),{status:response.status});
+      return await response.json();
+    }finally{clearTimeout(timeout);}
+  }
+  function showPrize(){
+    prize.hidden=!(saved.code||saved.pending);
+    prizeLink.hidden=!saved.code;
+    prizeNote.textContent=saved.pending?'در حال تأیید رکورد…':'جایزهٔ رکوردت · کد یک‌بارمصرف';
+    prize.querySelector('[data-prize-code]').textContent=saved.code||'';
+    if(saved.code) prizeLink.href=(apiBase||'.')+'/order.html#orbit='+encodeURIComponent(saved.code);
+    retry.hidden=true;
+  }
+  function claim(){
+    if(!saved.pending)return Promise.resolve();
+    if(!claimInFlight)claimInFlight=submitRecord().finally(()=>{claimInFlight=null;});
+    return claimInFlight;
+  }
+  async function submitRecord(){
+    showPrize();
+    try{
+      const reward=await post('claim',saved.pending);
+      best=Math.max(best,reward.best||0);
+      saveProgress({best,code:reward.code||saved.code,pending:null});
+      bestLabel.textContent=digits.format(best);showPrize();
+    }catch(error){
+      if(error.status===422){
+        saveProgress({pending:null});
+        prizeNote.textContent='این پرواز تأیید نشد. می‌تونی پرواز بعدی رو شروع کنی.';
+      }else{
+        prizeNote.textContent='رکوردت موند. برای گرفتن کد، دوباره وصل شو.';
+        retry.hidden=false;
+      }
+    }
+  }
+  retry.addEventListener('click',claim);
+  showPrize();
+  if(saved.pending)claim();
   const tau = Math.PI * 2;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const keyset = new Set();
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   let phase = 'ready', width = 1, height = 1, radius = 1, shipY = 1;
   let ship = .5, target = .5, roll = 0, beans = 0, shields = 3;
-  let objects = [], sparks = [], sinceDrop = 0, sequence = 0, grace = 0;
+  let objects = [], sparks = [], grace = 0;
   let visible = false, frame = 0, last = 0, time = 0, sound = null, audible = false;
-  let activePointer = null, dragOrigin = 0, shipOrigin = 0;
+  let activePointer = null, lastFinger = 0;
 
   // Paint each miniature once at double density. The game loop only transforms the sprites.
   function miniature(w, h, draw) {
@@ -96,7 +157,7 @@
 
   function tone(kind) {
     if (!audible || !sound || sound.state !== 'running') return;
-    const pitches = kind === 'hit' ? [145,60] : kind === 'win' ? [392,494,587,784] : [440 + beans * 16,660 + beans * 12];
+    const pitches = kind === 'hit' ? [145,60] : kind === 'win' ? [392,494,587,784] : [440 + Math.min(beans,24) * 16,660 + Math.min(beans,24) * 12];
     pitches.forEach((hz, i) => {
       const at = sound.currentTime + i * .075;
       const osc = sound.createOscillator(), amp = sound.createGain();
@@ -119,7 +180,7 @@
   });
 
   function updateHud() {
-    consoleBox.querySelector('[data-beans]').textContent = digits.format(beans) + ' / ' + digits.format(goal);
+    consoleBox.querySelector('[data-beans]').textContent = digits.format(beans);
     const meter = consoleBox.querySelector('.orbit-shields');
     meter.setAttribute('aria-label', digits.format(shields) + ' از ۳');
     [...meter.children].forEach((lamp,i) => lamp.classList.toggle('lost',i >= shields));
@@ -129,13 +190,31 @@
     pauseButton.hidden = next !== 'playing';
     keyset.clear();activePointer = null;
   }
-  function start() {
-    if (phase !== 'paused') {
-      objects=[];sparks=[];beans=0;shields=3;sequence=0;grace=0;sinceDrop=.75;
-      ship=target=.5;roll=0;updateHud();
+  async function start() {
+    if(starting)return;
+    if(phase!=='paused'){
+      starting=true;launch.disabled=true;
+      const pilot=saved.pilot || crypto.randomUUID();
+      saveProgress({pilot});
+      try{
+        if(saved.pending){await claim();if(saved.pending)throw new Error('Pending reward');}
+        ticket=await post('start',{pilot,compact:width<650});
+        flight=newFlight(parseInt(ticket.id.slice(0,8),16),ticket.compact);
+      }catch{
+        message.textContent='برای ثبت رکورد و جایزه به اینترنت نیاز داری. اتصال رو چک کن و دوباره بزن.';
+        return;
+      }finally{starting=false;launch.disabled=false;}
+      for(const img of consoleBox.querySelectorAll('[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src');}
+      objects=[];sparks=[];beans=0;shields=3;grace=0;steering=[];accumulator=0;
+      ship=target=.5;roll=0;setSector();updateHud();clock.textContent='۶۰ ثانیه';
     }
     setPhase('playing');live.textContent='پرواز شروع شد.';
-    field.focus({preventScroll:true});last=0;wake();
+    field.focus({preventScroll:true});last=0;
+    if(document.hidden||!visible)pause();else wake();
+  }
+  function setSector(){
+    consoleBox.dataset.sector=String(flight.level);
+    consoleBox.querySelector('[data-sector]:not(.orbit-console)').textContent=course[flight.level].name;
   }
   function pause(focus = false) {
     if (phase !== 'playing') return;
@@ -145,24 +224,23 @@
     if (focus) launch.focus({preventScroll:true});
     paint();
   }
-  function finish(won) {
-    setPhase(won ? 'won' : 'lost');
-    menuTitle.textContent=won ? 'قهوه آماده‌ست!' : 'سپرها تموم شد!';
-    message.textContent=won ? 'هر ۱۲ دانه رو به ایستگاه رسوندی. یه فنجون دیگه؟' : 'این پرواز '+digits.format(beans)+' دانه جمع کردی. دوباره بزن بریم؟';
+  function finish() {
+    const improved=beans>Math.max(best,readProgress().best||0);
+    setPhase(shields?'won':'lost');
+    menuTitle.textContent=improved?'رکورد تازه!':shields?'پرواز کامل شد!':'سپرها تموم شد!';
+    message.textContent='این پرواز '+digits.format(beans)+' دانه گرفتی.'+(improved?' جایزه‌ات پایین بازیه.':' برای رکورد بعدی دوباره پرواز کن.');
     launch.firstElementChild.textContent='پرواز دوباره';
     live.textContent=menuTitle.textContent+' '+message.textContent;
     launch.focus({preventScroll:true});
-    if (won) tone('win');
+    if(improved){
+      best=beans;bestLabel.textContent=digits.format(best);
+      saveProgress({best,pending:{ticket,path:btoa(String.fromCharCode(...steering))}});
+      claim();tone('win');
+    }
   }
   launch.addEventListener('click', start);
   pauseButton.addEventListener('click', () => pause(true));
 
-  function spawn() {
-    sequence++;
-    const rock=sequence % 3 === 0 || (beans >= 7 && sequence % 7 === 0);
-    objects.push({x:.075+Math.random()*.85,y:-.06,rock,angle:Math.random()*tau,
-      speed:(.29+.012*beans)*(rock?1.12:1),phase:Math.random()*tau});
-  }
   function burst(x,y,color) {
     if (motion.matches) return;
     for(let i=0;i<12;i++) {
@@ -171,56 +249,70 @@
     }
   }
   function update(dt) {
-    const edge=radius/width;
     const dir=Number(keyset.has('ArrowRight'))-Number(keyset.has('ArrowLeft'));
-    if(dir) target+=dir*dt*.94;
-    target=clamp(target,edge,1-edge);
-    const delta=target-ship;
-    ship+=delta*(1-Math.exp(-dt*19));roll+=(clamp(delta*2.4,-.19,.19)-roll)*(1-Math.exp(-dt*12));
-    grace=Math.max(0,grace-dt);sinceDrop+=dt;
-    const interval=1.03-.025*beans;
-    if (sinceDrop>=interval) {sinceDrop=0;spawn();}
-    for(const item of objects) {
-      const oldY=item.y*height;
-      item.y+=dt*item.speed;
-      const x=item.x*width,y=item.y*height;
-      const catchWidth=radius*(item.rock ? .83 : .99);
-      if(y>=shipY-13 && oldY<=shipY+12 && Math.abs(x-ship*width)<catchWidth) {
-        item.done=true;
-        if(item.rock && grace<=0) {
-          shields--;grace=1;burst(x,y,'#ff9c87');tone('hit');updateHud();
-          live.textContent='برخورد! '+digits.format(shields)+' سپر مونده.';
-          if(!shields){finish(false);break;}
-        } else if(!item.rock) {
-          beans++;burst(x,y,'#ffda91');updateHud();
-          if(beans>=goal){finish(true);break;}
-          tone('bean');live.textContent=digits.format(beans)+' دانه از ۱۲';
-        }
+    target=clamp(target+dir*dt*1.12,0,1);
+    accumulator+=dt;
+    while(accumulator>=TICK&&!flight.ended){
+      const input=Math.round(target*255), oldLevel=flight.level;
+      steering.push(input);advance(flight,input);accumulator-=TICK;
+      if(beans!==flight.beans||shields!==flight.shields){
+        const hit=shields!==flight.shields;
+        beans=flight.beans;shields=flight.shields;
+        burst(flight.ship*width,shipY,hit?'#ffa59b':'#ffdc96');
+        tone(hit?'hit':'bean');updateHud();
+        live.textContent=hit?'برخورد! '+digits.format(shields)+' سپر مونده.':digits.format(beans)+' دانه';
       }
+      if(flight.level!==oldLevel){setSector();live.textContent='ورود به '+course[flight.level].name;}
+      if(flight.tick%30===0)clock.textContent=digits.format((LIMIT-flight.tick)/30)+' ثانیه';
     }
-    objects=objects.filter(item=>!item.done && item.y<1.13);
+    const blend=clamp(accumulator/TICK,0,1);
+    ship=flight.previous+(flight.ship-flight.previous)*blend;
+    objects=flight.items; roll=clamp(flight.velocity*.14,-.19,.19);
+    grace=clamp((flight.immune-flight.tick)/30,0,1);
+    if(flight.ended) finish();
     for(const p of sparks){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;}
     sparks=sparks.filter(p=>p.life>0);
   }
 
   function drawShip(x,y,scale,tilt) {
     pen.save();pen.translate(x,y);pen.rotate(tilt);pen.scale(scale,scale);
+    const colors=[['#ffcf89','#da68a900'],['#bdfff0','#21c8ec00'],['#ffe99a','#ff6b3300']][flight?.level||0];
+    const exhaust=pen.createRadialGradient(0,20,1,0,24,29);
+    exhaust.addColorStop(0,colors[0]+'70');exhaust.addColorStop(1,colors[1]);
+    oval(pen,0,24,32,19,exhaust);
     for(const jet of [-17,17]) {
-      const tail=motion.matches?11:13+Math.sin(time*13)*3;
-      const glow=gradient(pen,0,24,0,26+tail,[[0,'#fff0b7'],[.25,'#ffa66d'],[1,'#df63bc00']]);
+      const tail=motion.matches?12:15+Math.sin(time*13)*3+Math.min(8,Math.abs(roll)*45);
+      const glow=gradient(pen,0,24,0,26+tail,[[0,'#fff8da'],[.3,colors[0]],[1,colors[1]]]);
       shape(pen,'M'+(jet-5)+' 24 Q'+jet+' '+(26+tail*1.8)+' '+(jet+5)+' 24Z',glow);
     }
-    pen.drawImage(cruiser,-70,-40,140,80);pen.restore();
+    pen.drawImage(cruiser,-70,-40,140,80);
+    pen.strokeStyle=colors[0];pen.lineWidth=1;
+    pen.beginPath();pen.ellipse(0,7,52,9,0,.08,Math.PI-.08);pen.stroke();
+    pen.restore();
   }
   function paint() {
     pen.clearRect(0,0,width,height);
+    const sector=flight?.level||0;
+    if(!motion.matches){
+      const colors=['#ffe2c0','#b8ffe7','#ffbc7c'];
+      pen.fillStyle=colors[sector];
+      for(let i=0;i<20;i++){
+        const x=((i*.61803+Math.sin(time*.28+i)*.007)%1+1)%1*width;
+        const y=((i*.179+time*(sector===2?-.038:.018))%1+1)%1*height;
+        pen.globalAlpha=.18+.23*(1+Math.sin(i+time*1.4))/2;
+        pen.fillRect(x,y,i%3===0?2:1,sector===2?3:1.5);
+      }
+      pen.globalAlpha=1;
+    }
     if(phase==='ready') {
       const small=width<650;
       drawShip(width*(small ? .43 : .28),height*(small ? .84 : .71)+(motion.matches?0:Math.sin(time*1.4)*3),small ? .95 : 1.5,-.08);
       return;
     }
     for(const item of objects) {
-      const x=item.x*width,y=item.y*height;
+      const blend=clamp(accumulator/TICK,0,1);
+      const x=(item.previousX+(item.x-item.previousX)*blend)*width;
+      const y=(item.previousY+(item.y-item.previousY)*blend)*height;
       pen.save();pen.translate(x,y);
       if(item.rock) {
         const tail=gradient(pen,0,-55,0,0,[[0,'#ff7a7200'],[1,'#ff907a99']]);
@@ -242,7 +334,7 @@
     const box=field.getBoundingClientRect();
     if (!box.width || !box.height) return;
     width=box.width;height=box.height;radius=clamp(width*.078,33,53);
-    shipY=height-Math.max(35,height*.112);
+    shipY=height*.876;
     const density=Math.min(window.devicePixelRatio||1,2);
     field.width=Math.round(width*density);field.height=Math.round(height*density);
     pen.setTransform(field.width/width,0,0,field.height/height,0,0);paint();
@@ -274,14 +366,19 @@
   field.addEventListener('blur',()=>keyset.clear());
   field.addEventListener('pointerdown',event=>{
     if(phase!=='playing'||!event.isPrimary) return;
-    activePointer=event.pointerId;dragOrigin=event.clientX;shipOrigin=ship;
+    activePointer=event.pointerId;lastFinger=event.clientX;
     field.setPointerCapture(activePointer);
     if(event.pointerType==='mouse')target=(event.clientX-field.getBoundingClientRect().left)/width;
   });
   field.addEventListener('pointermove',event=>{
     if(phase!=='playing'||!event.isPrimary) return;
     if(event.pointerType==='mouse') target=(event.clientX-field.getBoundingClientRect().left)/width;
-    else if(event.pointerId===activePointer) target=shipOrigin+(event.clientX-dragOrigin)/width;
+    else if(event.pointerId===activePointer){
+      const samples=event.getCoalescedEvents?.();
+      const point=samples?.length?samples[samples.length-1]:event;
+      target=clamp(target+(point.clientX-lastFinger)*1.16/width,0,1);
+      lastFinger=point.clientX;
+    }
   });
-  field.addEventListener('lostpointercapture',()=>{activePointer=null;});
+  for (const type of ['pointercancel','lostpointercapture']) field.addEventListener(type,()=>{activePointer=null;});
 })();

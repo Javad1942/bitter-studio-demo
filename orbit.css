@@ -58,3 +58,21 @@
   .orbit-controls>div {gap:4px;}.orbit-controls button {padding:2px 8px;min-height:44px;}
 }
 @media(max-height:490px) and (orientation:landscape) {.orbit-screen {height:260px;}.orbit-menu h2 {font-size:42px;}.orbit-menu p{font-size:13px;margin:0 0 9px;}}
+
+.orbit-console {--orbit-accent:#ffd492;}
+.orbit-console[data-sector="1"] {--orbit-accent:#96ffe0;}
+.orbit-console[data-sector="2"] {--orbit-accent:#ffb78c;}
+.orbit-next {opacity:0;transition:opacity 1s ease;object-position:35% center;}
+.orbit-console[data-sector="1"] [data-world="1"],.orbit-console[data-sector="2"] [data-world="2"] {opacity:1;}
+.orbit-flightbar {position:absolute;inset:12px 14px auto;z-index:1;display:flex;align-items:center;justify-content:space-between;pointer-events:none;font-size:12px;}
+.orbit-sector,.orbit-clock {color:#fff8eb;background:#191420d9;border:1px solid #ffffff36;border-radius:99px;padding:4px 12px;display:inline-flex;align-items:center;gap:8px;}
+.orbit-sector i {width:8px;height:8px;border-radius:50%;background:var(--orbit-accent);box-shadow:0 0 9px var(--orbit-accent);}
+.orbit-clock {font-variant-numeric:tabular-nums;}
+.orbit-console[data-phase=playing] .orbit-field {touch-action:none;}
+.orbit-prize {display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;border-top:1px solid #ffffff22;padding:14px;color:#f4dfb8;font-size:14px;}
+.orbit-prize bdi {letter-spacing:.06em;user-select:all;color:#fff;font:600 14px monospace;}
+.orbit-prize a,.orbit-prize button {color:#231d22;background:#ffcf8d;border:0;border-radius:24px;padding:9px 16px;text-decoration:none;font:inherit;cursor:pointer;}
+.orbit-prize [hidden]{display:none;}
+.orbit-console[data-phase=playing] .orbit-prize {display:none;}
+@media(max-width:650px){.orbit-bar{padding-inline:6px;gap:5px;}.orbit-stats{gap:8px;}.orbit-stats>span{gap:4px;}.orbit-brand{font-size:14px;}.orbit-next{object-position:22% center;}.orbit-prize{gap:7px;}.orbit-screen{height:clamp(325px,56svh,490px);}}
+@media(prefers-reduced-motion:reduce){.orbit-next{transition:none;}}

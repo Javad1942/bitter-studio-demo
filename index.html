@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="bitter-select.css">
   <link rel="stylesheet" href="brief.css">
   <link rel="stylesheet" href="orbit.css">
-  <script src="orbit.js" defer></script>
+  <script type="module" src="orbit.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">رفتن به محتوا</a>
@@ -148,14 +148,17 @@
     <div class="orbit-console" data-phase="ready">
       <div class="orbit-bar">
         <span class="orbit-brand" dir="ltr"><i aria-hidden="true"></i> Bitter <b>Arcade</b></span>
-        <div class="orbit-stats"><span>دانه <strong data-beans dir="ltr">۰ / ۱۲</strong></span><span>سپر <b class="orbit-shields" role="img" aria-label="۳ از ۳"><i></i><i></i><i></i></b></span></div>
+        <div class="orbit-stats"><span>دانه <strong data-beans dir="ltr">۰</strong></span><span>رکورد <strong data-best>۰</strong></span><span>سپر <b class="orbit-shields" role="img" aria-label="۳ از ۳"><i></i><i></i><i></i></b></span></div>
       </div>
       <div class="orbit-screen">
         <img class="orbit-scenery" src="orbit-landscape.webp" width="1902" height="827" loading="lazy" decoding="async" alt="">
+        <img class="orbit-scenery orbit-next" data-world="1" data-src="orbit-aurora.webp" alt="">
+        <img class="orbit-scenery orbit-next" data-world="2" data-src="orbit-eclipse.webp" alt="">
+        <div class="orbit-flightbar"><span class="orbit-sector"><i aria-hidden="true"></i><span data-sector>درهٔ بنفش</span></span><span class="orbit-clock" data-clock>۶۰ ثانیه</span></div>
         <canvas class="orbit-field" tabindex="-1" aria-label="زمین بازی مدار تلخ" aria-describedby="orbit-help"></canvas>
         <div class="orbit-menu">
           <h2 id="orbit-title">مدار تلخ</h2>
-          <p id="orbit-message">فنجونت رو ببر زیر بارون قهوه. ۱۲ دانه بگیر و از شهاب‌های سرخ جاخالی بده.</p>
+          <p id="orbit-message">یک دقیقه فرصت داری از سه مدار بگذری. دانه جمع کن و رکورد خودت رو بشکن تا ۵٪ تخفیف طراحی سایت بگیری.</p>
           <button class="orbit-launch" type="button"><span>شروع پرواز</span><i aria-hidden="true"></i></button>
         </div>
       </div>
@@ -163,6 +166,7 @@
         <p id="orbit-help"><span class="orbit-help-keys" aria-hidden="true" dir="ltr">← →</span> <span class="orbit-desktop-help">با ماوس یا کلیدهای جهت حرکت کن.</span><span class="orbit-touch-help">برای حرکت، انگشتت رو به چپ و راست بکش.</span></p>
         <div><button class="orbit-pause" type="button" hidden>مکث</button><button class="orbit-audio" type="button" aria-pressed="false">صدا خاموش</button></div>
       </div>
+      <div class="orbit-prize" hidden><span data-prize-note role="status"></span><bdi data-prize-code></bdi><a data-prize-order hidden>سفارش با ۵٪ تخفیف ←</a><button type="button" data-claim-retry hidden>دریافت دوبارهٔ کد</button></div>
       <span class="orbit-live" role="status"></span>
     </div>
   </section>
