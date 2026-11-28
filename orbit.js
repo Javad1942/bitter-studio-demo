@@ -34,13 +34,21 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
   const retry=prize.querySelector('[data-claim-retry]');
   const clock=consoleBox.querySelector('[data-clock]');
   let flight, ticket, steering=[], accumulator=0, best=Number(saved.best)||0;
-  let claimInFlight=null, starting=false;
+  let claimInFlight=null, starting=false, preparedFlight=null;
+  const pilotId=saved.pilot || crypto.randomUUID();
+  function prepareFlight(){
+    const compact=field.clientWidth<650;
+    if(!preparedFlight||preparedFlight.compact!==compact){
+      preparedFlight={compact,request:post('start',{pilot:pilotId,compact}).catch(()=>null)};
+    }
+    return preparedFlight.request;
+  }
   const bestLabel=consoleBox.querySelector('[data-best]');
   bestLabel.textContent=digits.format(best);
   async function post(endpoint,data){
-    const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),10000);
+    const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),35000);
     try{
-      const response=await fetch(apiBase+'/api/orbit/'+endpoint,{method:'POST',credentials:apiBase?'omit':'same-origin',
+      const response=await fetch(apiBase+'/api/orbit/'+endpoint,{method:'POST',priority:'high',credentials:apiBase?'omit':'same-origin',
         headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:ctrl.signal});
       if(!response.ok)throw Object.assign(new Error('Flight service '+response.status),{status:response.status});
       return await response.json();
@@ -194,16 +202,21 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
     if(starting)return;
     if(phase!=='paused'){
       starting=true;launch.disabled=true;
-      const pilot=saved.pilot || crypto.randomUUID();
-      saveProgress({pilot});
+      const previousLabel=launch.firstElementChild.textContent;
+      launch.firstElementChild.textContent='آماده‌سازی پرواز…';
+      saveProgress({pilot:pilotId});
       try{
         if(saved.pending){await claim();if(saved.pending)throw new Error('Pending reward');}
-        ticket=await post('start',{pilot,compact:width<650});
+        const hadPrepared=!!preparedFlight;
+        ticket=await prepareFlight();
+        preparedFlight=null;
+        if(!ticket && hadPrepared)ticket=await post('start',{pilot:pilotId,compact:width<650});
+        if(!ticket)throw new Error('Flight unavailable');
         flight=newFlight(parseInt(ticket.id.slice(0,8),16),ticket.compact);
       }catch{
         message.textContent='برای ثبت رکورد و جایزه به اینترنت نیاز داری. اتصال رو چک کن و دوباره بزن.';
         return;
-      }finally{starting=false;launch.disabled=false;}
+      }finally{starting=false;launch.disabled=false;launch.firstElementChild.textContent=previousLabel;}
       for(const img of consoleBox.querySelectorAll('[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src');}
       objects=[];sparks=[];beans=0;shields=3;grace=0;steering=[];accumulator=0;
       ship=target=.5;roll=0;setSector();updateHud();clock.textContent='۶۰ ثانیه';
@@ -352,7 +365,10 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
   new ResizeObserver(resize).observe(field);
   new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
-    if(!visible) pause(); else {last=0;wake();}
+    if(!visible) pause(); else {
+      if(phase==='ready'&&!starting)prepareFlight();
+      last=0;wake();
+    }
   }).observe(field);
   motion.addEventListener('change',()=>{paint();wake();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else wake();});
