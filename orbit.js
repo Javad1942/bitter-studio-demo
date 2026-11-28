@@ -33,15 +33,19 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
   const prizeLink=prize.querySelector('[data-prize-order]');
   const retry=prize.querySelector('[data-claim-retry]');
   const clock=consoleBox.querySelector('[data-clock]');
-  let flight, ticket, steering=[], accumulator=0, best=Number(saved.best)||0;
-  let claimInFlight=null, starting=false, preparedFlight=null;
+  let flight, launchSpec, steering=[], accumulator=0, best=Number(saved.best)||0;
+  let claimInFlight=null, preparedFlight=null;
+  const requests=new Map();
   const pilotId=saved.pilot || crypto.randomUUID();
+  if(saved.pending)saveProgress({queue:[...(saved.queue||[]),saved.pending],pending:null});
   function prepareFlight(){
     const compact=field.clientWidth<650;
-    if(!preparedFlight||preparedFlight.compact!==compact){
-      preparedFlight={compact,request:post('start',{pilot:pilotId,compact}).catch(()=>null)};
+    if(preparedFlight?.compact!==compact){
+      if(preparedFlight)requests.delete(preparedFlight.id);
+      preparedFlight={pilot:pilotId,compact,id:crypto.randomUUID()};
+      requests.set(preparedFlight.id,post('start',preparedFlight).catch(()=>null));
     }
-    return preparedFlight.request;
+    return preparedFlight;
   }
   const bestLabel=consoleBox.querySelector('[data-best]');
   bestLabel.textContent=digits.format(best);
@@ -55,29 +59,45 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
     }finally{clearTimeout(timeout);}
   }
   function showPrize(){
-    prize.hidden=!(saved.code||saved.pending);
+    prize.hidden=!(saved.code||saved.queue?.length);
     prizeLink.hidden=!saved.code;
-    prizeNote.textContent=saved.pending?'در حال تأیید رکورد…':'جایزهٔ رکوردت · کد یک‌بارمصرف';
+    prizeNote.textContent=saved.queue?.length?'در حال تأیید رکورد…':'جایزهٔ رکوردت · کد یک‌بارمصرف';
     prize.querySelector('[data-prize-code]').textContent=saved.code||'';
     if(saved.code) prizeLink.href=(apiBase||'.')+'/order.html#orbit='+encodeURIComponent(saved.code);
     retry.hidden=true;
   }
   function claim(){
-    if(!saved.pending)return Promise.resolve();
-    if(!claimInFlight)claimInFlight=submitRecord().finally(()=>{claimInFlight=null;});
+    if(!saved.queue?.length)return;
+    if(!claimInFlight)claimInFlight=submitRecords().finally(()=>{claimInFlight=null;});
     return claimInFlight;
   }
-  async function submitRecord(){
+  async function submitRecords(){
     showPrize();
     try{
-      const reward=await post('claim',saved.pending);
-      best=Math.max(best,reward.best||0);
-      saveProgress({best,code:reward.code||saved.code,pending:null});
-      bestLabel.textContent=digits.format(best);showPrize();
+      while(saved.queue?.length){
+        const entry=saved.queue[0];
+        if(!entry.ticket){
+          const cached=requests.get(entry.spec.id);
+          const issued=(cached && await cached) || await post('start',entry.spec);
+          requests.delete(entry.spec.id);
+          if(issued.id!==entry.spec.id)throw new Error('Flight service updating');
+          entry.ticket=issued;
+          saveProgress({queue:saved.queue});
+        }
+        const reward=await post('claim',{ticket:entry.ticket,path:entry.path});
+        if(reward.waitMs){
+          prizeNote.textContent='پرواز ذخیره شد. کدت بعد از تأیید همین‌جا ظاهر می‌شه.';
+          setTimeout(claim,Math.min(65000,reward.waitMs+300));return;
+        }
+        best=Math.max(best,reward.best||0);
+        saveProgress({best,code:reward.code||saved.code,queue:saved.queue.slice(1)});
+        bestLabel.textContent=digits.format(best);showPrize();
+      }
     }catch(error){
       if(error.status===422){
-        saveProgress({pending:null});
-        prizeNote.textContent='این پرواز تأیید نشد. می‌تونی پرواز بعدی رو شروع کنی.';
+        saveProgress({queue:saved.queue.slice(1)});showPrize();
+        prizeNote.textContent='این پرواز تأیید نشد. می‌تونی دوباره بازی کنی.';
+        if(saved.queue.length)setTimeout(claim,0);
       }else{
         prizeNote.textContent='رکوردت موند. برای گرفتن کد، دوباره وصل شو.';
         retry.hidden=false;
@@ -85,8 +105,9 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
     }
   }
   retry.addEventListener('click',claim);
+  window.addEventListener('online',claim);
   showPrize();
-  if(saved.pending)claim();
+  if(saved.queue?.length)claim();
   const tau = Math.PI * 2;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const keyset = new Set();
@@ -198,25 +219,12 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
     pauseButton.hidden = next !== 'playing';
     keyset.clear();activePointer = null;
   }
-  async function start() {
-    if(starting)return;
+  function start() {
     if(phase!=='paused'){
-      starting=true;launch.disabled=true;
-      const previousLabel=launch.firstElementChild.textContent;
-      launch.firstElementChild.textContent='آماده‌سازی پرواز…';
+      launchSpec=prepareFlight();
+      preparedFlight=null;
       saveProgress({pilot:pilotId});
-      try{
-        if(saved.pending){await claim();if(saved.pending)throw new Error('Pending reward');}
-        const hadPrepared=!!preparedFlight;
-        ticket=await prepareFlight();
-        preparedFlight=null;
-        if(!ticket && hadPrepared)ticket=await post('start',{pilot:pilotId,compact:width<650});
-        if(!ticket)throw new Error('Flight unavailable');
-        flight=newFlight(parseInt(ticket.id.slice(0,8),16),ticket.compact);
-      }catch{
-        message.textContent='برای ثبت رکورد و جایزه به اینترنت نیاز داری. اتصال رو چک کن و دوباره بزن.';
-        return;
-      }finally{starting=false;launch.disabled=false;launch.firstElementChild.textContent=previousLabel;}
+      flight=newFlight(parseInt(launchSpec.id.slice(0,8),16),launchSpec.compact);
       for(const img of consoleBox.querySelectorAll('[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src');}
       objects=[];sparks=[];beans=0;shields=3;grace=0;steering=[];accumulator=0;
       ship=target=.5;roll=0;setSector();updateHud();clock.textContent='۶۰ ثانیه';
@@ -247,9 +255,10 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
     launch.focus({preventScroll:true});
     if(improved){
       best=beans;bestLabel.textContent=digits.format(best);
-      saveProgress({best,pending:{ticket,path:btoa(String.fromCharCode(...steering))}});
+      const entry={spec:launchSpec,path:btoa(String.fromCharCode(...steering))};
+      saveProgress({best,queue:[...(saved.queue||[]),entry]});
       claim();tone('win');
-    }
+    }else{requests.delete(launchSpec.id);}
   }
   launch.addEventListener('click', start);
   pauseButton.addEventListener('click', () => pause(true));
@@ -366,7 +375,7 @@ import {advance, course, LIMIT, newFlight, TICK} from './orbit-flight.js';
   new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
     if(!visible) pause(); else {
-      if(phase==='ready'&&!starting)prepareFlight();
+      if(phase==='ready')prepareFlight();
       last=0;wake();
     }
   }).observe(field);
