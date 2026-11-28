@@ -1,0 +1,60 @@
+#game { --surface:#e7deef; padding-bottom:clamp(48px,8vw,120px); }
+#game + footer, body:has(.orbit-console) .site-foot { background:#e7deef; }
+.orbit-console {
+  position:relative; isolation:isolate; max-width:1160px; margin:auto; padding:clamp(7px,.9vw,13px);
+  border:1px solid #333044; border-radius:clamp(20px,2.8vw,40px); color:#f6f0ff;
+  background:linear-gradient(145deg,#302d3e,#15131d 42%,#24202e);
+  box-shadow:inset 0 2px 0 #ffffff36,inset 0 -3px 0 #08070a,0 18px 36px -22px #3020399c;
+}
+.orbit-bar,.orbit-controls {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline:clamp(9px,2vw,28px);}
+.orbit-bar {direction:ltr;min-height:clamp(52px,6vw,72px);}
+.orbit-brand {display:inline-flex;align-items:center;gap:.35em;font:700 clamp(15px,2vw,23px)/1.1 Arial,sans-serif;letter-spacing:-.045em;}
+.orbit-brand b {color:#c3adf0;font-weight:400;}
+.orbit-brand i {width:.72em;height:.72em;background:#ffcb82;clip-path:polygon(50% 0,62% 34%,100% 50%,64% 64%,50% 100%,36% 65%,0 50%,35% 36%);margin-right:.1em;}
+.orbit-stats,.orbit-stats>span,.orbit-shields {display:inline-flex;direction:rtl;align-items:center;gap:9px;}
+.orbit-stats {gap:clamp(12px,2vw,30px);font-size:clamp(11px,1.2vw,14px);color:#dfd4e7;}
+.orbit-stats strong {font-weight:650;color:#ffd089;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.orbit-shields {gap:4px;direction:ltr;}
+.orbit-shields i {width:9px;height:12px;background:#baafff;clip-path:polygon(50% 0,100% 24%,91% 66%,50% 100%,9% 66%,0 24%);}
+.orbit-shields i.lost {background:#52495e;}
+.orbit-screen {
+  height:clamp(370px,40vw,535px);position:relative;overflow:hidden;isolation:isolate;border-radius:clamp(12px,2vw,26px);
+  border:1px solid #665876;
+  background:radial-gradient(ellipse at 20% 75%,#a875ac 0, #59446b 25%, #211c3c 67%, #120f24 100%);
+}
+.orbit-scenery {position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 55%;pointer-events:none;}
+.orbit-screen::after {content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(0deg,#170e203b,transparent 28%),linear-gradient(270deg,#130d238f 0%,#17102669 28%,transparent 68%);}
+.orbit-console[data-phase=playing] .orbit-screen::after {background:linear-gradient(0deg,#170e2050,transparent 30%);}
+.orbit-field {width:100%;height:100%;position:absolute;inset:0;display:block;outline-offset:-4px;direction:ltr;touch-action:pan-y;}
+.orbit-console[data-phase=playing] .orbit-field {cursor:crosshair;}
+.orbit-menu {position:absolute;inset-inline-start:7%;top:49%;transform:translateY(-50%);width:min(41%,440px);text-align:start;text-shadow:0 2px 12px #100a22;pointer-events:none;}
+.orbit-menu h2 {color:#fff3df;font-size:clamp(48px,6.2vw,92px);font-weight:800;letter-spacing:-.06em;line-height:1.28;margin:0;}
+.orbit-menu p {max-width:32ch;color:#f7edf8;font-size:clamp(14px,1.4vw,19px);line-height:1.85;margin:8px 0 22px;}
+.orbit-launch,.orbit-controls button {border:0;cursor:pointer;font:inherit;}
+.orbit-launch {display:inline-flex;align-items:center;justify-content:center;gap:17px;padding:10px 22px;border-radius:99px;background:#ffce90;color:#281a2b;font-weight:730;min-height:46px;pointer-events:auto;box-shadow:inset 0 1px #fff3cd,0 4px 12px #12091c44;}
+.orbit-launch:hover {background:#ffe1b4;}
+.orbit-launch i {width:0;height:0;border-block:5px solid transparent;border-right:8px solid currentColor;}
+.orbit-controls {min-height:59px;direction:rtl;font-size:13px;color:#e0d6e8;}
+.orbit-controls p,.orbit-controls>div {display:flex;align-items:center;gap:10px;margin:0;}
+.orbit-help-keys {font:14px monospace;color:#d6c6e7;letter-spacing:2px;}
+.orbit-controls button {color:#eee4fb;background:#302b3a;border:1px solid #574e60;border-radius:30px;min-height:36px;padding:4px 13px;white-space:nowrap;}
+.orbit-controls button:hover {background:#463b52;}
+.orbit-controls [aria-pressed=true] {color:#ffce90;}
+.orbit-console button:focus-visible,.orbit-field:focus-visible {outline:3px solid #fff0b4;}
+.orbit-console [hidden],.orbit-console[data-phase=playing] .orbit-menu,.orbit-touch-help {display:none;}
+.orbit-live {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);}
+@media(pointer:coarse) {.orbit-touch-help {display:inline;}.orbit-desktop-help,.orbit-help-keys {display:none;}}
+@media(max-width:650px) {
+  #game {padding-inline:clamp(6px,2.5vw,16px);}
+  .orbit-console {padding:6px;}
+  .orbit-bar {min-height:49px;}.orbit-stats,.orbit-stats>span {gap:6px;}
+  .orbit-screen {height:clamp(350px,57svh,490px);}
+  .orbit-scenery {object-position:32% center;}
+  .orbit-screen::after {background:linear-gradient(0deg,#170c2266 0%,#21152e94 42%,transparent 80%);}
+  .orbit-menu {top:55%;width:88%;inset-inline-start:6%;text-align:center;}
+  .orbit-menu h2 {font-size:clamp(46px,12vw,66px);}
+  .orbit-menu p {max-width:26ch;margin:3px auto 14px;font-size:14px;}
+  .orbit-controls {min-height:54px;font-size:11px;gap:5px;padding-inline:5px;}
+  .orbit-controls>div {gap:4px;}.orbit-controls button {padding:2px 8px;min-height:44px;}
+}
+@media(max-height:490px) and (orientation:landscape) {.orbit-screen {height:260px;}.orbit-menu h2 {font-size:42px;}.orbit-menu p{font-size:13px;margin:0 0 9px;}}

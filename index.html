@@ -27,6 +27,8 @@
   <script src="sculpture/loader.js" defer></script>
   <link rel="stylesheet" href="bitter-select.css">
   <link rel="stylesheet" href="brief.css">
+  <link rel="stylesheet" href="orbit.css">
+  <script src="orbit.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">رفتن به محتوا</a>
@@ -142,20 +144,34 @@
     <details name="bitter-questions"><summary>از یه شهر دیگه هم می‌تونیم با هم کار کنیم؟</summary><div class="answer-inner"><p>آره. راه تماست رو توی فرم بذار و برامون از پروژه بگو. بعد از ثبت، یه کد می‌گیری که باهاش می‌تونی وضعیت درخواستت رو ببینی.</p></div></details>
     <details name="bitter-questions"><summary>چطور طرحی پیدا کنم که به کارم بیاد؟</summary><div class="answer-inner"><p>توی گالری، «زمینهٔ کاری» رو باز کن و مثلاً کافه یا معماری رو انتخاب کن. بعد می‌تونی طرح‌ها رو با رنگ و حال‌وهوایی که دوست داری محدودتر کنی.</p></div></details>
   </div></section>
-  <section id="game" class="section shell"><div class="section-head"><h2>رنگ‌ها را بگیر!</h2><p>یه دست بازی کنیم؟ سبد رو با انگشت، ماوس یا کلیدهای چپ و راست تکون بده. قبل از اینکه سه توپ بیفته، ۲۰ امتیاز بگیر. توپ‌های تیرهٔ «×۲» دوتا می‌ارزن.</p></div>
-    <div class="game-arena" data-game-state="ready">
-      <div class="game-orbits" aria-hidden="true"><i>رنگ</i><i>فرم</i><i>تصویر</i><i>حرف</i></div>
-      <div class="game-intro"><h3>آماده‌ای؟</h3><p>سبدت رو ببر زیر توپ‌ها. ببینیم چندتاش رو می‌گیری!</p></div>
-      <div class="playbox"><div class="playscore" hidden><span id="score">امتیاز ۰</span><span id="misses">از دست رفته ۰</span></div>
-      <canvas id="field-game" width="600" height="250" tabindex="0" hidden aria-label="زمین بازی، حرکت با کلیدهای چپ و راست"></canvas>
-      <div class="game-actions"><button id="play" class="pill primary"><i></i>شروع بازی</button><span id="result" role="status"></span></div></div>
-    </div></section>
+  <section id="game" class="section shell" aria-label="بازی مدار تلخ">
+    <div class="orbit-console" data-phase="ready">
+      <div class="orbit-bar">
+        <span class="orbit-brand" dir="ltr"><i aria-hidden="true"></i> Bitter <b>Arcade</b></span>
+        <div class="orbit-stats"><span>دانه <strong data-beans dir="ltr">۰ / ۱۲</strong></span><span>سپر <b class="orbit-shields" role="img" aria-label="۳ از ۳"><i></i><i></i><i></i></b></span></div>
+      </div>
+      <div class="orbit-screen">
+        <img class="orbit-scenery" src="orbit-landscape.webp" width="1902" height="827" loading="lazy" decoding="async" alt="">
+        <canvas class="orbit-field" tabindex="-1" aria-label="زمین بازی مدار تلخ" aria-describedby="orbit-help"></canvas>
+        <div class="orbit-menu">
+          <h2 id="orbit-title">مدار تلخ</h2>
+          <p id="orbit-message">فنجونت رو ببر زیر بارون قهوه. ۱۲ دانه بگیر و از شهاب‌های سرخ جاخالی بده.</p>
+          <button class="orbit-launch" type="button"><span>شروع پرواز</span><i aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div class="orbit-controls">
+        <p id="orbit-help"><span class="orbit-help-keys" aria-hidden="true" dir="ltr">← →</span> <span class="orbit-desktop-help">با ماوس یا کلیدهای جهت حرکت کن.</span><span class="orbit-touch-help">برای حرکت، انگشتت رو به چپ و راست بکش.</span></p>
+        <div><button class="orbit-pause" type="button" hidden>مکث</button><button class="orbit-audio" type="button" aria-pressed="false">صدا خاموش</button></div>
+      </div>
+      <span class="orbit-live" role="status"></span>
+    </div>
+  </section>
 </main>
 <footer class="shell site-foot">
   <div><a class="wordmark" href="#main"><img src="bitter-logo.svg" width="184" height="48" alt="Bitter"></a><p>اینجا برای کسب‌وکارت سایت اختصاصی می‌سازیم.</p></div>
   <div><h3>خدمات</h3><a href="designs.html">همهٔ طرح‌ها</a><a href="services.html">خدمات طراحی</a><a href="hosting.html">میزبانی و نگهداری</a><a href="delivery.html">زمان تحویل</a></div>
   <div><h3>بیتر</h3><a href="about.html">دربارهٔ استودیو</a><a href="guide.html">راهنمای شروع</a><a href="journal.html">مجلهٔ بیتر</a></div>
-  <div><h3>شروع پروژه</h3><a href="order.html">ثبت سفارش طراحی</a><a href="order.html#track">پیگیری درخواست</a><button class="text-action" data-brief>شخصی‌سازی پیش‌نمایش</button><a href="#faq">پرسش‌های رایج</a><a href="#game">بازی رنگ‌ها</a></div>
+  <div><h3>شروع پروژه</h3><a href="order.html">ثبت سفارش طراحی</a><a href="order.html#track">پیگیری درخواست</a><button class="text-action" data-brief>شخصی‌سازی پیش‌نمایش</button><a href="#faq">پرسش‌های رایج</a><a href="#game">بازی مدار تلخ</a></div>
   <div><h3>حریم خصوصی</h3><a href="privacy.html">حریم خصوصی سایت</a><button class="text-action" type="button" data-preferences>تنظیمات ذخیره‌سازی</button></div>
   <div class="foot-base"><span dir="ltr">bitterstudio.ir</span><a href="#main">بازگشت به ابتدای صفحه</a></div>
 </footer>
