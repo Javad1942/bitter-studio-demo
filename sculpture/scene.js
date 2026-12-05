@@ -24,7 +24,7 @@ import {
 
 // An HDR studio: broad windows, a narrow kicker, a lilac bounce card and a dark flag.
 // We bake it once into the roughness mip chain. No environment download is needed.
-function studioLighting(renderer) {
+export function studioLighting(renderer) {
   const width = 256,
     height = 128,
     pixels = new Float32Array(width * height * 4);
