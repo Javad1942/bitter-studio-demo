@@ -3,6 +3,7 @@ import {
   MeshBasicMaterial, MeshPhysicalMaterial, OrthographicCamera, PlaneGeometry, Scene,
   SRGBColorSpace, WebGLRenderer
 } from '../sculpture/three-runtime.js';
+import {instruments} from './studio-objects.js';
 import {studioLighting} from '../sculpture/scene.js';
 
 const turn=2*Math.PI, sections=168, profile=24;
@@ -58,9 +59,9 @@ function makeBand(){
   // Continuous longitudinal strips keep the lacquer and its polished piping
   // attached to the same part of the band through all three shapes.
   const materials=[
-    new MeshPhysicalMaterial({color:0xe6e1d6,metalness:.97,roughness:.19,clearcoat:.65,side:2}),
-    new MeshPhysicalMaterial({color:0xb0de58,metalness:.38,roughness:.26,clearcoat:.9,side:2}),
-    new MeshPhysicalMaterial({color:0x58526f,metalness:.88,roughness:.23,side:2})
+    new MeshPhysicalMaterial({color:0xbab9cc,metalness:.95,roughness:.23,clearcoat:.65,side:2}),
+    new MeshPhysicalMaterial({color:0xb67651,metalness:.70,roughness:.25,clearcoat:.9,side:2}),
+    new MeshPhysicalMaterial({color:0x474763,metalness:.88,roughness:.23,side:2})
   ];
   for(const [start,count,material] of [[0,2,0],[2,2,1],[4,9,0],[13,7,2],[20,4,0]]){
     geo.addGroup(start*sections*6,count*sections*6,material);
@@ -95,13 +96,18 @@ export function createLine(canvas,redraw){
   const key=new DirectionalLight(0xfff0cc,1.7);key.position.set(-2,3,4);
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
-  const band=makeBand(),screen=makeScreen(redraw);group.add(band,screen);
+  const band=makeBand(),screen=makeScreen(redraw),kit=instruments(redraw);
+  group.add(band,screen,kit.group);
   let resolution=0;
   return (pose,size)=>{
     if(size!==resolution){renderer.setSize(size,size,false);resolution=size;}
     band.morphTargetInfluences[0]=pose.loop;
     band.morphTargetInfluences[1]=pose.window;
+    kit.update(pose);
+    band.visible=pose.band>.008;
+    band.scale.setScalar(pose.band);band.position.set(pose.x,pose.y,0);
     group.rotation.set(pose.pitch,pose.yaw,pose.roll);
+    screen.position.set(pose.x,pose.y,-.014);screen.scale.setScalar(pose.band);
     screen.visible=pose.ink>.005;
     screen.material.opacity=pose.ink;
     renderer.render(scene,camera);

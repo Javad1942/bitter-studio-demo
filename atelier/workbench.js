@@ -5,9 +5,9 @@ function setMode(mode){
   for(const button of modes.querySelectorAll('button')){
     button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   }
-  document.querySelector('meta[name="theme-color"]').content=mode==='light'?'#e9e9dc':'#17201f';
+  document.querySelector('meta[name="theme-color"]').content=mode==='graphite'?'#121112':'#090c13';
 }
-try{if(localStorage.getItem('bitter.atelier.mode')==='light')setMode('light');}catch{}
+try{if(['graphite','light'].includes(localStorage.getItem('bitter.atelier.mode')))setMode('graphite');}catch{}
 modes.hidden=false;
 modes.addEventListener('click',event=>{
   const button=event.target.closest('button');
