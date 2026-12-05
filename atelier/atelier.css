@@ -46,3 +46,18 @@ footer{display:flex;align-items:center;gap:25px;flex-wrap:wrap}footer h2{flex:1 
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media(pointer:coarse) and (prefers-reduced-motion:no-preference){.stage{pointer-events:auto;touch-action:pan-y pinch-zoom}}
+
+:root{--accent:#ffa48b;--btn:#a62c18;--panel:#292321;--paper:#f0e9dd}
+:root[data-mode="light"]{--accent:#992c17;--panel:#e7dfd4}
+.cover{background-color:#1c1314;background-image:linear-gradient(90deg,transparent calc(100% - 1px),#ffece109 0),radial-gradient(ellipse at 42% 34%,#5a3031,transparent 58%),linear-gradient(125deg,#140f10,#271919 65%,#170e10);background-size:20% 100%,100% 100%,100% 100%}
+[data-mode="light"] .cover{background-color:#ede1d1;background-image:linear-gradient(90deg,transparent calc(100% - 1px),#3c1b1512 0),radial-gradient(ellipse at 45% 45%,#fff8ed,#ddc3b9)}
+.hero-title h1{letter-spacing:-.08em}.hero-title h1 span{font-family:Georgia,serif;font-weight:400;font-style:italic;letter-spacing:-.09em}
+.featured{box-shadow:0 12px 35px #16090824}.featured img{object-position:center}.primary:hover{background:#95230f}
+.premiere{display:grid;grid-template-columns:1.55fr 1fr;direction:ltr;align-items:stretch;color:#341c16;background:var(--paper)}
+.print{display:block;position:relative;overflow:hidden;align-self:stretch;background:#940f04}
+.print img{width:100%;height:100%;min-height:440px;max-height:760px;display:block;object-fit:cover;transition:transform 260ms var(--ease)}
+.screen-link{position:absolute;inset:auto 30px 28px auto;border:1px solid #fff9;border-radius:50%;display:grid;place-items:center;width:58px;height:58px;color:white;background:#3007018c}
+.liner{direction:rtl;align-self:center;padding:clamp(32px,5vw,100px)}.liner .eyebrow{color:#754239}.liner h2{font-size:clamp(54px,7vw,135px);line-height:1.1;letter-spacing:-.07em;font-weight:700;margin:18px 0}.liner h2 span{color:#a72917}.liner>p:not(.eyebrow){max-width:37ch}.liner a{display:inline-block;margin-top:22px}
+.works{border-bottom:1px solid var(--line)}.works .projects{align-items:start}.works article:nth-child(2){margin-top:5vw}.works article:nth-child(3){margin-top:2.5vw}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.print:hover img{transform:scale(1.025)}}
+@media(max-width:720px){.premiere{grid-template-columns:1fr}.print img{min-height:0;height:auto;aspect-ratio:1.6}.screen-link{width:47px;height:47px;inset:auto 18px 18px auto}.liner{padding:30px var(--gap) 40px}.liner h2 br{display:none}.works article:nth-child(n){margin-top:0}}

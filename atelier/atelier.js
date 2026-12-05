@@ -27,19 +27,22 @@ document.addEventListener('keydown', event => {
   }
 });
 const featured = document.querySelector('.featured');
-const projects = [...document.querySelectorAll('.projects article a')];
+const projects = [{url:'bitter/',image:'bitter/film-art.webp',title:'از طرح تا رسید',field:'فیلم بیتر'},
+  ...Array.from(document.querySelectorAll('.projects article a'), link => ({
+    url:link.href, image:link.querySelector('img').src,
+    title:link.querySelector('h3').textContent, field:link.querySelector('span').textContent.replace(' ↖','')
+  }))];
 let index = 0;
 const next = featured.querySelector('button');
 next.hidden = false;
 next.addEventListener('click', () => {
   index = (index + 1) % projects.length;
   const project = projects[index];
-  const title = project.querySelector('h3').textContent;
-  featured.querySelector('a').href = project.href;
-  featured.querySelector('img').src = project.querySelector('img').src;
-  featured.querySelector('strong').textContent = title;
-  featured.querySelector('small').textContent = project.querySelector('span').textContent.replace(' ↖','');
-  featured.querySelector('[aria-live]').textContent = title;
+  featured.querySelector('a').href = project.url;
+  featured.querySelector('img').src = project.image;
+  featured.querySelector('strong').textContent = project.title;
+  featured.querySelector('small').textContent = project.field;
+  featured.querySelector('[aria-live]').textContent = project.title;
 });
 const stage = document.querySelector('.stage');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
