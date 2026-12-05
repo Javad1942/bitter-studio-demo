@@ -5,7 +5,7 @@ function setMode(mode){
   for(const button of modes.querySelectorAll('button')){
     button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   }
-  document.querySelector('meta[name="theme-color"]').content=mode==='light'?'#ecebe7':'#14141a';
+  document.querySelector('meta[name="theme-color"]').content=mode==='light'?'#e9e9dc':'#17201f';
 }
 try{if(localStorage.getItem('bitter.atelier.mode')==='light')setMode('light');}catch{}
 modes.hidden=false;
@@ -137,6 +137,9 @@ new IntersectionObserver(([entry])=>{
 }).observe(stage);
 window.addEventListener('scroll',schedule,{passive:true});
 window.addEventListener('resize',measure);
+window.addEventListener('atelier-layout',measure);
+const opening=document.querySelector('.composition');
+if(opening)new ResizeObserver(measure).observe(opening);
 document.addEventListener('visibilitychange',schedule);
 reduced.addEventListener('change',sync);
 sync();
