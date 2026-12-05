@@ -19,15 +19,18 @@ const shortScreen=matchMedia('(max-height:510px) and (orientation:landscape)');
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*t;
-const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0};
+const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,mx:1.04,my:.73,mz:0};
 const chapters=[
   rest,
-  {...rest,dial:0,band:0,flow:1,pitch:.10,yaw:.03,roll:.13},
-  {...rest,dial:0,loop:1,band:.79,palette:1,y:.32,pitch:.08,yaw:.13,roll:-.05},
-  {...rest,dial:0,window:1,band:.70,x:.21,y:.19,ink:1,devices:1,pitch:.15,yaw:-.34,roll:-.10},
-  {...rest,dial:0,window:1,band:.96,ink:1,stamp:1,pitch:.10,yaw:-.13,roll:-.025}
+  {...rest,dial:0,band:0,flow:1,mx:.79,my:-.48,mz:.16,pitch:.10,yaw:.03,roll:.13},
+  {...rest,dial:0,loop:1,band:.79,palette:1,mx:.025,my:-1.02,mz:.44,y:.32,pitch:.08,yaw:.13,roll:-.05},
+  {...rest,dial:0,window:1,band:.70,x:.21,y:.19,ink:1,devices:1,mx:-.81,my:-.77,mz:.57,pitch:.15,yaw:-.34,roll:-.10},
+  {...rest,dial:0,window:1,band:.96,ink:1,stamp:1,mx:1.31,my:-.52,mz:.30,pitch:.10,yaw:-.13,roll:-.025},
+  {...rest,dial:0,band:0,printer:1,feed:1,mx:1.10,my:.89,mz:.23,pitch:-.13,yaw:-.26,roll:.06}
 ];
 const pose={...rest};
+const handoff=document.querySelector('.handoff-copy');
+const orderCopy=handoff.textContent;
 let booking=false;
 const choice=document.querySelector('.route-choice');
 choice.hidden=false;
@@ -36,6 +39,8 @@ choice.addEventListener('change',event=>{
   const picture=choice.closest('.beat').querySelector('.beat-art');
   const source=booking?'booking-map.webp':'route-map.webp';
   picture.src=source;
+  document.querySelector('.beat-art[data-slip]').src=booking?'booking-slip.webp':'order-slip.webp';
+  handoff.textContent=booking?'کسی که وقت گرفته، باید بدونه چه ساعتی منتظرشی. این رسید نمونه، ساعت و کد پیگیری رو کنار هم می‌ذاره. توی پروژهٔ بیتر هم می‌تونی تحویل رسید و اعلان مدیر رو از نزدیک ببینی.':orderCopy;
   if(enabled && lastChapter===1 && !render)still.src=source;
   document.querySelector('.route-caption').textContent=booking?'انتخاب خدمت ← ساعت آزاد ← تأیید رزرو':'انتخاب محصول ← مشخصات سفارش ← رسید';
   schedule();
@@ -43,6 +48,28 @@ choice.addEventListener('change',event=>{
 let render,timeline,enabled=false,loading=false,lost=false,frame=0,lastChapter=-1;
 let run=1,origin=0,baseSize=1,highRes=1;
 function schedule(){if(enabled&&!frame&&!document.hidden)frame=requestAnimationFrame(draw);}
+// Horizontal inspection yields vertical movement and pinch zoom to the browser.
+const plate=story.querySelector('.story-plate');
+let tiltX=0,tiltY=0,aimX=0,aimY=0,startTouch=null,previousTime=0;
+function releaseTilt(){startTouch=null;aimX=aimY=0;schedule();}
+plate.addEventListener('pointerdown',event=>{
+  if(!enabled||event.pointerType!=='touch'||!event.isPrimary)return;
+  startTouch={id:event.pointerId,x:event.clientX};
+  plate.setPointerCapture(event.pointerId);
+});
+plate.addEventListener('pointermove',event=>{
+  if(!enabled)return;
+  const rect=plate.getBoundingClientRect();
+  if(event.pointerType==='mouse'){
+    aimX=((event.clientX-rect.left)/rect.width-.5)*.34;
+    aimY=((event.clientY-rect.top)/rect.height-.5)*.19;
+  }else if(startTouch?.id===event.pointerId){
+    aimX=Math.max(-.24,Math.min(.24,(event.clientX-startTouch.x)/rect.width*.92));
+  }else{return;}
+  schedule();
+});
+plate.addEventListener('lostpointercapture',releaseTilt);
+plate.addEventListener('pointerleave',()=>{if(!startTouch)releaseTilt();});
 function measure(){
   if(!enabled)return;
   const height=pin.offsetHeight,pinTop=Math.min(0,innerHeight-height);
@@ -56,7 +83,7 @@ function measure(){
   markers.forEach((marker,i)=>marker.style.top=(stops[i]*run-pinTop)+'px');
   schedule();
 }
-function draw(){
+function draw(now){
   frame=0;if(!enabled||document.hidden)return;
   const progress=clamp((scrollY-origin)/run);
   const leaving=smooth((scrollY-origin-run)/Math.max(160,innerHeight*.6));
@@ -99,29 +126,32 @@ function draw(){
   traveller.style.transform='translate3d('+(cx-size/2)+'px,'+(cy-size/2)+'px,0) scale('+size/baseSize+')';
   // Recover the original rosette as the browser leaves the opening, then carry
   // its little seal in the page margin until it finds the footer imprint.
-  timeline?.time(mix(routeTime,last+1,landing),true);
+  const score=mix(routeTime,last+1,landing);
+  timeline?.time(score,true);
   const rotation=leaving*(1-landing)*(1-stationEngagement)*clamp((scrollY-origin-run)/(Math.max(1,document.documentElement.scrollHeight-innerHeight-run)))*Math.PI*2;
-  const drawPose={...pose,roll:pose.roll+rotation,booking};
+  const gain=1-Math.exp(-Math.min(64,now-(previousTime||now-16))/80);
+  previousTime=now;tiltX+=(aimX-tiltX)*gain;tiltY+=(aimY-tiltY)*gain;
+  const drawPose={...pose,score,yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking};
+  if(Math.abs(tiltX-aimX)+Math.abs(tiltY-aimY)>.002)schedule();
   const pixels=size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96);
   render?.(drawPose,pixels);
   if(render)root.classList.add('story-rendered');
   traveller.hidden=!render;
   const phase=progress*last,middle=Math.round(phase);
   nav.style.setProperty('--read',progress);
-  for(let i=0;i<beats.length;i++){
-    const distance=phase-i,opacity=1-smooth((Math.abs(distance)-.28)/.25);
-    beats[i].style.opacity=String(opacity);
-    beats[i].style.transform='translateY('+(-Math.max(-1,Math.min(1,distance))*12)+'px)';
-    if(lastChapter!==middle){
-      beats[i].inert=i!==middle;
-      if(i===middle)links[i].setAttribute('aria-current','step');else links[i].removeAttribute('aria-current');
-    }
+  if(lastChapter!==middle){
+    beats.forEach((beat,i)=>{
+      const active=i===middle;
+      beat.inert=!active;
+      beat.style.opacity=active?'1':'0';
+      if(active)links[i].setAttribute('aria-current','step');else links[i].removeAttribute('aria-current');
+    });
   }
   if(!render && middle!==lastChapter)still.src=beats[middle].querySelector('.beat-art').getAttribute('src');
   lastChapter=middle;
 }
 function turnOff(){
-  enabled=false;cancelAnimationFrame(frame);frame=0;lastChapter=-1;
+  enabled=false;tiltX=tiltY=aimX=aimY=0;startTouch=null;cancelAnimationFrame(frame);frame=0;lastChapter=-1;
   traveller.hidden=true;nav.hidden=true;
   root.classList.remove('story-rendered','scored');
   beats.forEach((beat,i)=>{markers[i].removeAttribute('id');beat.id=markers[i].dataset.target;beat.inert=false;beat.removeAttribute('style');});
@@ -142,11 +172,15 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=night'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=relief'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
-      [...chapters.slice(1),rest].forEach((chapter,i)=>timeline.to(pose,{...chapter},i));
+      [...chapters.slice(1),rest].forEach((chapter,i)=>{
+        const {feed,...assembly}=chapter;
+        timeline.to(pose,assembly,i);
+        timeline.to(pose,{feed,duration:feed ? .62 : 1},i+(feed ? .38 : 0));
+      });
       schedule();
     }catch{traveller.hidden=true;}finally{loading=false;}
   }
