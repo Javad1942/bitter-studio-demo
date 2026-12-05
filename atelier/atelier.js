@@ -46,11 +46,18 @@ next.addEventListener('click', () => {
 });
 const stage = document.querySelector('.stage');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-if (!navigator.connection?.saveData && !reduced.matches && 'IntersectionObserver' in window) {
+if (!navigator.connection?.saveData && 'IntersectionObserver' in window) {
+  let started=false;
+  const loadScene=()=>{
+    if(started || reduced.matches)return;
+    started=true;
+    import('./ribbon.js').then(module => module.mount(stage, reduced)).catch(() => {});
+  };
   const observer = new IntersectionObserver(entries => {
     if (!entries[0].isIntersecting) return;
     observer.disconnect();
-    import('./ribbon.js').then(module => module.mount(stage, reduced)).catch(() => {});
+    loadScene();
+    reduced.addEventListener('change',loadScene);
   });
   observer.observe(stage);
 }
