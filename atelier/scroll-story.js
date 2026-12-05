@@ -50,13 +50,17 @@ function draw(){
   let routeTime=progress*2+leaving,stationEngagement=0;
   // Ease toward each reserved space while it passes reading height. Using
   // document order also works on phones where the cards stack vertically.
-  if(leaving>.9 && landing<1){
+  if(leaving>0 && landing<1){
     let best=0, stop, box;
-    for(const station of stations){
-      const rect=station.getBoundingClientRect();
-      const distance=Math.abs(rect.top+rect.height/2-innerHeight*.52);
-      const attraction=smooth(1-distance/(innerHeight*.50));
-      if(attraction>best){best=attraction;stop=station;box=rect;}
+    const boxes=stations.map(station=>station.getBoundingClientRect());
+    const centers=boxes.map(rect=>rect.top+rect.height/2);
+    for(let i=0;i<stations.length;i++){
+      const before=(centers[i]-(centers[i-1]??-Infinity))/2;
+      const after=((centers[i+1]??Infinity)-centers[i])/2;
+      const delta=innerHeight*.52-centers[i];
+      const reach=Math.max(1,Math.min(innerHeight*.50,delta<0?before:after));
+      const attraction=smooth(1-Math.abs(delta)/reach)*smooth(leaving/.72);
+      if(attraction>best){best=attraction;stop=stations[i];box=boxes[i];}
     }
     if(stop){
       stationEngagement=best;
