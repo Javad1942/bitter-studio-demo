@@ -67,8 +67,16 @@ function makeBand(){
   }
   return new Mesh(geo,materials);
 }
+// Each die takes three seconds to form, rests for one, then flows back
+// through the exact original casting before the next die starts.
+function dieWeight(seconds,start){
+  const t=seconds-start;
+  if(t<=0||t>=7)return 0;
+  const travel=Math.min(t,7-t,3)/3;
+  return travel*travel*travel*(travel*(travel*6-15)+10);
+}
 export async function createLine(canvas,redraw){
-  const [signature,folio]=await Promise.all([loadProduct('bitter-intaglio.glb'),loadProduct('cheft-fold.glb')]);
+  const [signature,folio]=await Promise.all([loadProduct('bitter-intaglio.glb?v=idle-dies'),loadProduct('cheft-fold.glb')]);
   const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
   renderer.toneMapping=ACESFilmicToneMapping;
@@ -76,8 +84,11 @@ export async function createLine(canvas,redraw){
   scene.environment=studioLighting(renderer).texture;
   // The key reflection travels over the inlaid front independently of the case studies.
   const finishes=new Set();
+  const dies=[];
   signature.traverse(part=>{
     if(!part.isMesh)return;
+    const targets=part.morphTargetDictionary;
+    if(targets)dies.push({weights:part.morphTargetInfluences,fold:targets['Silk fold'],flower:targets['Five-petal seal']});
     for(const material of [].concat(part.material)){
       material.envMap=scene.environment;
       finishes.add(material);
@@ -98,6 +109,13 @@ export async function createLine(canvas,redraw){
       const amount=pose.signature;
       const lift=1-amount;
       const sweep=Math.sin(pose.spindle*.43);
+      const seconds=pose.openingSeconds%18;
+      const fold=dieWeight(seconds,1.25)*amount;
+      const flower=dieWeight(seconds,9.75)*amount;
+      for(const die of dies){
+        die.weights[die.fold]=fold;
+        die.weights[die.flower]=flower;
+      }
       signature.scale.setScalar(1.09*amount*(1+.30*lift));
       signature.position.set(-.31*lift*lift,.48*lift*lift,.65*lift);
       signature.rotation.y=.46*sweep+1.40*lift*lift;

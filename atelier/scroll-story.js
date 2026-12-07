@@ -142,11 +142,17 @@ for(const surface of [plate,openingFrame]){
   surface.addEventListener('pointerleave',()=>{if(!startTouch)releaseTilt();});
 }
 let idlePose=null,idlePixels=0;
+let openingSeconds=0,previousIdlePhase=0;
 function paint(phase){
   if(!render||!idlePose)return;
+  // Count only idle time spent on the opening. Dragging freezes the clock,
+  // and a completed scroll handoff leaves the seal ready for its next entrance.
+  if(idlePose.signature>=.999)openingSeconds+=Math.max(0,phase-previousIdlePhase);
+  else if(idlePose.signature<=.001)openingSeconds=0;
+  previousIdlePhase=phase;
   const sway=Math.sin(phase*.42),breath=Math.sin(phase*.36);
   const spindle=spindleAngle(phase);
-  render({...idlePose,sway,spindle,yaw:idlePose.yaw+.053*sway,pitch:idlePose.pitch+.022*breath,
+  render({...idlePose,sway,spindle,openingSeconds,yaw:idlePose.yaw+.053*sway,pitch:idlePose.pitch+.022*breath,
     roll:idlePose.roll+.017*Math.sin(phase*.29),float:.026*breath},idlePixels);
 }
 const idle=idleMotion(paint);
@@ -270,7 +276,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=intaglio'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=idle-dies'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
