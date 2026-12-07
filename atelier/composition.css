@@ -1,6 +1,6 @@
 /* A single sheet holds the drawing, its annotations and the scroll chapters. */
 .composition,.landing{--sheet:var(--bg);--letter:var(--ink);--marker:var(--accent);--rule:#cec3bd30;color:var(--letter);background:var(--sheet)}
-.composition{position:relative;isolation:isolate;--story-run:min(355svh,3400px)}
+.composition{position:relative;isolation:isolate;--story-run:min(418svh,4000px)}
 .composition header{border-color:var(--rule)}
 .composition .modes,.composition .menu nav{color:var(--ink)}.composition .menu summary{border-color:var(--rule)}
 .story-pin{position:relative;background:radial-gradient(ellipse at 28% 42%,#182c413d,transparent 54%),var(--sheet);display:flex;flex-direction:column;justify-content:space-between}
@@ -62,3 +62,8 @@ html:not(.scored) .beat .story-action{justify-self:start}
 .story-plate{touch-action:pan-y pinch-zoom}
 @media(min-width:761px){.story-layout{gap:clamp(20px,3vw,60px)}.art-slot{width:min(100%,65svh)}}
 @media(max-width:365px){.story-nav div{gap:0}.story-nav a{font-size:12px}}
+
+.menu nav .idle-toggle{display:flex;align-items:center;justify-content:space-between;margin-top:3px;padding:10px 12px;border:0;border-top:1px solid var(--rule);background:transparent;color:inherit;text-align:start;font:inherit;font-size:13px}
+.idle-toggle::after{content:"خاموش";color:var(--muted)}.idle-toggle[aria-pressed=true]::after{content:"روشن";color:var(--accent)}
+.beat .delivery-caption{font-size:13px;color:var(--muted)}.delivery-caption bdi{display:inline-block;margin-inline:6px;color:var(--accent);font:600 1.05em monospace}
+@media(max-width:390px){.story-nav a{font-size:11px}}

@@ -1,3 +1,5 @@
+import {idleMotion} from './idle-motion.js';
+import {sampleOrder} from './order-story.js';
 const root=document.documentElement;
 const story=document.querySelector('.composition'),pin=story.querySelector('.story-pin');
 const slot=story.querySelector('.art-slot'),dock=document.querySelector('.dock');
@@ -19,18 +21,21 @@ const shortScreen=matchMedia('(max-height:510px) and (orientation:landscape)');
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*t;
-const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,mx:1.04,my:.73,mz:0};
+const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,mx:1.04,my:.73,mz:0};
 const chapters=[
   rest,
   {...rest,dial:0,band:0,flow:1,mx:.79,my:-.48,mz:.16,pitch:.10,yaw:.03,roll:.13},
   {...rest,dial:0,loop:1,band:.79,palette:1,mx:.025,my:-1.02,mz:.44,y:.32,pitch:.08,yaw:.13,roll:-.05},
   {...rest,dial:0,window:1,band:.70,x:.21,y:.19,ink:1,devices:1,mx:-.81,my:-.77,mz:.57,pitch:.15,yaw:-.34,roll:-.10},
   {...rest,dial:0,window:1,band:.96,ink:1,stamp:1,mx:1.31,my:-.52,mz:.30,pitch:.10,yaw:-.13,roll:-.025},
-  {...rest,dial:0,band:0,printer:1,feed:1,mx:1.10,my:.89,mz:.23,pitch:-.13,yaw:-.26,roll:.06}
+  {...rest,dial:0,band:0,printer:1,feed:1,mx:1.10,my:.89,mz:.23,pitch:-.13,yaw:-.26,roll:.06},
+  {...rest,dial:0,band:0,delivery:1,feed:1,mx:-.83,my:.75,mz:.28,pitch:.055,yaw:-.115,roll:-.045}
 ];
 const pose={...rest};
 const handoff=document.querySelector('.handoff-copy');
 const orderCopy=handoff.textContent;
+const deliveryCopy=document.querySelector('.delivery-copy');
+const productMessage=deliveryCopy.textContent;
 let booking=false;
 const choice=document.querySelector('.route-choice');
 choice.hidden=false;
@@ -40,6 +45,9 @@ choice.addEventListener('change',event=>{
   const source=booking?'booking-map.webp':'route-map.webp';
   picture.src=source;
   document.querySelector('.beat-art[data-slip]').src=booking?'booking-slip.webp':'order-slip.webp';
+  document.querySelector('.beat-art[data-chat]').src=booking?'booking-message.webp':'owner-message.webp';
+  document.querySelector('.delivery-caption bdi').textContent=sampleOrder(booking).code;
+  deliveryCopy.textContent=booking?'رها برای ساعت ۱۰ وقت طراحی گرفته. ربات اسمش، ساعت جلسه و همون کد روی رسیدش رو توی تلگرام برات می‌فرسته. جزئیات قرار همون‌جاست.':productMessage;
   handoff.textContent=booking?'کسی که وقت گرفته، باید بدونه چه ساعتی منتظرشی. این رسید نمونه، ساعت و کد پیگیری رو کنار هم می‌ذاره. توی پروژهٔ بیتر هم می‌تونی تحویل رسید و اعلان مدیر رو از نزدیک ببینی.':orderCopy;
   if(enabled && lastChapter===1 && !render)still.src=source;
   document.querySelector('.route-caption').textContent=booking?'انتخاب خدمت ← ساعت آزاد ← تأیید رزرو':'انتخاب محصول ← مشخصات سفارش ← رسید';
@@ -55,6 +63,7 @@ function releaseTilt(){startTouch=null;aimX=aimY=0;schedule();}
 plate.addEventListener('pointerdown',event=>{
   if(!enabled||event.pointerType!=='touch'||!event.isPrimary)return;
   startTouch={id:event.pointerId,x:event.clientX};
+  idle.settle(false);
   plate.setPointerCapture(event.pointerId);
 });
 plate.addEventListener('pointermove',event=>{
@@ -70,6 +79,14 @@ plate.addEventListener('pointermove',event=>{
 });
 plate.addEventListener('lostpointercapture',releaseTilt);
 plate.addEventListener('pointerleave',()=>{if(!startTouch)releaseTilt();});
+let idlePose=null,idlePixels=0;
+function paint(phase){
+  if(!render||!idlePose)return;
+  const sway=Math.sin(phase*.82),breath=Math.sin(phase*.71);
+  render({...idlePose,sway,yaw:idlePose.yaw+.053*sway,pitch:idlePose.pitch+.022*breath,
+    roll:idlePose.roll+.017*Math.sin(phase*.57),float:.026*breath},idlePixels);
+}
+const idle=idleMotion(paint);
 function measure(){
   if(!enabled)return;
   const height=pin.offsetHeight,pinTop=Math.min(0,innerHeight-height);
@@ -134,7 +151,9 @@ function draw(now){
   const drawPose={...pose,score,yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking};
   if(Math.abs(tiltX-aimX)+Math.abs(tiltY-aimY)>.002)schedule();
   const pixels=size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96);
-  render?.(drawPose,pixels);
+  idlePose=drawPose;idlePixels=pixels;
+  paint(idle.phase);
+  idle.settle(Boolean(render)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
   if(render)root.classList.add('story-rendered');
   traveller.hidden=!render;
   const phase=progress*last,middle=Math.round(phase);
@@ -151,6 +170,7 @@ function draw(now){
   lastChapter=middle;
 }
 function turnOff(){
+  idle.settle(false);
   enabled=false;tiltX=tiltY=aimX=aimY=0;startTouch=null;cancelAnimationFrame(frame);frame=0;lastChapter=-1;
   traveller.hidden=true;nav.hidden=true;
   root.classList.remove('story-rendered','scored');
@@ -172,7 +192,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=relief'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=delivery'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});

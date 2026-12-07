@@ -1,3 +1,4 @@
+import {idleMotion} from './idle-motion.js';
 const root=document.documentElement;
 const modes=document.querySelector('.modes');
 function setMode(mode){
@@ -63,6 +64,13 @@ function measure(){
   lastPaint=-1;
   schedule();
 }
+function paintDesk(phase){
+  const sway=Math.sin(phase*.74);
+  assembly.style.setProperty('--pitch',(8*(1-progress)-y*5+.62*sway)+'deg');
+  assembly.style.setProperty('--yaw',(-13*(1-progress)+x*9+1.40*Math.sin(phase*.59))+'deg');
+  pointer?.(progress,x+.11*sway,y+.08*Math.sin(phase*.92));
+}
+const idle=idleMotion(paintDesk);
 function draw(now){
   request=0;
   if(!interactive()||document.hidden||!visible)return;
@@ -72,8 +80,6 @@ function draw(now){
   previous=now;
   x+=(targetX-x)*gain;y+=(targetY-y)*gain;
   const style=assembly.style;
-  style.setProperty('--pitch',(8*(1-progress)-y*5)+'deg');
-  style.setProperty('--yaw',(-13*(1-progress)+x*9)+'deg');
   if(progress!==lastPaint){
     style.setProperty('--roll',(-6+6*progress)+'deg');
     style.setProperty('--phone-roll',(-6+8*progress)+'deg');
@@ -88,7 +94,8 @@ function draw(now){
     style.setProperty('--mobile-y',(-28*progress)+'%');
     lastPaint=progress;
   }
-  pointer?.(progress,x,y);
+  paintDesk(idle.phase);
+  idle.settle(visible&&!touch);
   if(Math.abs(targetX-x)+Math.abs(targetY-y)>.001)schedule();
 }
 async function loadPointer(){
@@ -104,7 +111,7 @@ async function loadPointer(){
 function sync(){
   journey.classList.toggle('active',interactive());
   if(!interactive()){
-    cancelAnimationFrame(request);request=0;
+    idle.settle(false);cancelAnimationFrame(request);request=0;
     assembly.removeAttribute('style');
     canvas.hidden=true;still.hidden=false;
     targetX=targetY=x=y=0;touch=null;
@@ -115,6 +122,7 @@ function release(){touch=null;targetX=targetY=0;schedule();}
 stage.addEventListener('pointerdown',event=>{
   if(!interactive()||event.pointerType!=='touch'||!event.isPrimary)return;
   touch={id:event.pointerId,x:event.clientX};
+  idle.settle(false);
   stage.setPointerCapture(event.pointerId);
 });
 stage.addEventListener('pointermove',event=>{
@@ -133,7 +141,7 @@ stage.addEventListener('pointerleave',()=>{if(!touch)release();});
 new ResizeObserver(measure).observe(cover);
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
-  if(visible){loadPointer();schedule();}
+  if(visible){loadPointer();schedule();}else idle.settle(false);
 }).observe(stage);
 window.addEventListener('scroll',schedule,{passive:true});
 window.addEventListener('resize',measure);

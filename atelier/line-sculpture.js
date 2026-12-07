@@ -3,7 +3,7 @@ import {
   MeshBasicMaterial, MeshPhysicalMaterial, OrthographicCamera, PlaneGeometry, Scene,
   SRGBColorSpace, WebGLRenderer
 } from '../sculpture/three-runtime.js';
-import {instruments} from './studio-objects.js?v=relief';
+import {instruments} from './studio-objects.js?v=delivery';
 import {studioLighting} from '../sculpture/scene.js';
 
 const turn=2*Math.PI, sections=168, profile=24;
@@ -103,6 +103,7 @@ export function createLine(canvas,redraw){
     if(size!==resolution){renderer.setSize(size,size,false);resolution=size;}
     band.morphTargetInfluences[0]=pose.loop;
     band.morphTargetInfluences[1]=pose.window;
+    group.position.y=pose.float;
     kit.update(pose);
     band.visible=pose.band>.008;
     band.scale.setScalar(pose.band);band.position.set(pose.x,pose.y,.40*pose.dial);
