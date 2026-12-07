@@ -1,6 +1,6 @@
 /* A single sheet holds the drawing, its annotations and the scroll chapters. */
 .composition,.landing{--sheet:var(--bg);--letter:var(--ink);--marker:var(--accent);--rule:#cec3bd30;color:var(--letter);background:var(--sheet)}
-.composition{position:relative;isolation:isolate;--story-run:min(1248svh,12560px)}
+.composition{position:relative;isolation:isolate;--story-run:min(1344svh,13520px)}
 .composition header{border-color:var(--rule)}
 .composition .modes,.composition .menu nav{color:var(--ink)}.composition .menu summary{border-color:var(--rule)}
 .story-pin{position:relative;background:radial-gradient(ellipse at 28% 42%,#182c413d,transparent 54%),var(--sheet);display:flex;flex-direction:column;justify-content:space-between}
@@ -80,3 +80,29 @@ html:not(.scored) .beat .story-action{justify-self:start}
 .release-result .released-link{display:inline-flex;align-items:center;min-height:44px;color:var(--marker);font-size:13px;font-weight:650}
 
 .intro-links{display:flex;flex-wrap:wrap;column-gap:24px;align-items:center;grid-column:1}
+
+/* The first chapter is a full-stage portrait. The same canvas travels back
+   into the workbench when the reader scrolls into the first project. */
+.story-pin[data-opening]{background:radial-gradient(ellipse at 47% 42%,#27232d 0%,#13121a 33%,var(--sheet) 72%)}
+.scored .story-pin[data-opening] .story-plate{visibility:hidden}
+.opening-frame{position:relative;aspect-ratio:1;justify-self:center;align-self:center;touch-action:pan-y pinch-zoom}
+.opening-frame .beat-art{display:block;width:100%;height:100%;object-fit:contain;max-width:none;margin:0}
+.story-rendered .opening-frame .beat-art{visibility:hidden}
+.scored .beat.opening{position:absolute;inset:clamp(72px,10svh,100px) var(--pad) 70px;display:grid;grid-template-rows:minmax(0,1fr) auto;align-self:stretch;pointer-events:none}
+.scored .opening:not([inert]) :is(.opening-links,.opening-frame){pointer-events:auto}
+.opening-frame{width:min(66svh,67vw);max-height:100%}
+.opening-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:clamp(8px,2svh,24px)}
+.opening-foot h1{font-size:clamp(38px,4.6vw,80px);letter-spacing:-.065em;line-height:1.15}
+.opening-foot h1 em{color:var(--ink)}
+.opening-links{display:flex;gap:clamp(16px,2.4vw,36px);align-items:center}
+.opening-links .story-action{margin:0}
+html:not(.scored) .beat.opening{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;min-height:calc(95svh - 90px);padding-top:0}
+html:not(.scored) .opening .beat-art{max-width:none}
+@media(min-width:761px){.opening-foot h1 br{display:none}.opening-foot h1 em::before{content:" "}}
+@media(max-width:760px){
+ .scored .beat.opening{inset:63px var(--pad) 65px}
+ .opening-frame{width:min(96vw,51svh);max-width:100%}
+ .opening-foot{display:block}
+ .opening-foot h1{font-size:clamp(35px,8.7vw,65px)}
+ .opening-links{gap:20px;margin-top:8px}
+}

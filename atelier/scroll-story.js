@@ -22,13 +22,15 @@ const markers=beats.map(beat=>{
 const traveller=document.createElement('div'),canvas=document.createElement('canvas');
 traveller.className='traveller';traveller.setAttribute('aria-hidden','true');traveller.hidden=true;
 traveller.append(canvas);document.body.append(traveller);
+const openingFrame=story.querySelector('.opening-frame');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const shortScreen=matchMedia('(max-height:510px) and (orientation:landscape)');
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*t;
-const rest={unfold:1,loop:0,pitch:.035,yaw:-.045,roll:-.035,band:0,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,attached:0,opened:0,mx:1.04,my:.73,mz:0};
+const rest={signature:0,unfold:1,loop:0,pitch:.035,yaw:-.045,roll:-.035,band:0,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,attached:0,opened:0,mx:1.04,my:.73,mz:0};
 const chapters=[
+  {...rest,signature:1,dial:0,pitch:.11,yaw:-.37,roll:-.115},
   {...rest,unfold:0,pitch:.27,yaw:.18,roll:-.14},
   rest,
   {...rest,dial:0,band:0,flow:1,mx:.79,my:-.48,mz:.16,pitch:.10,yaw:.03,roll:.13},
@@ -108,31 +110,33 @@ function rememberRoute(){
 choice.addEventListener('change',event=>{selectRoute(event.target.value);rememberRoute();});
 window.addEventListener('hashchange',rememberRoute);
 let render,timeline,enabled=false,loading=false,lost=false,frame=0,lastChapter=-1;
-let run=1,origin=0,baseSize=1,highRes=1;
+let run=1,origin=0,baseSize=1,highRes=1,openingRes=1;
 function schedule(){if(enabled&&!frame&&!document.hidden)frame=requestAnimationFrame(draw);}
 // Horizontal inspection yields vertical movement and pinch zoom to the browser.
 const plate=story.querySelector('.story-plate');
 let tiltX=0,tiltY=0,aimX=0,aimY=0,startTouch=null,previousTime=0;
 function releaseTilt(){startTouch=null;aimX=aimY=0;schedule();}
-plate.addEventListener('pointerdown',event=>{
-  if(!enabled||event.pointerType!=='touch'||!event.isPrimary)return;
-  startTouch={id:event.pointerId,x:event.clientX};
-  idle.settle(false);
-  plate.setPointerCapture(event.pointerId);
-});
-plate.addEventListener('pointermove',event=>{
-  if(!enabled)return;
-  const rect=plate.getBoundingClientRect();
-  if(event.pointerType==='mouse'){
-    aimX=((event.clientX-rect.left)/rect.width-.5)*.34;
-    aimY=((event.clientY-rect.top)/rect.height-.5)*.19;
-  }else if(startTouch?.id===event.pointerId){
-    aimX=Math.max(-.24,Math.min(.24,(event.clientX-startTouch.x)/rect.width*.92));
-  }else{return;}
-  schedule();
-});
-plate.addEventListener('lostpointercapture',releaseTilt);
-plate.addEventListener('pointerleave',()=>{if(!startTouch)releaseTilt();});
+for(const surface of [plate,openingFrame]){
+  surface.addEventListener('pointerdown',event=>{
+    if(!enabled||event.pointerType!=='touch'||!event.isPrimary)return;
+    startTouch={id:event.pointerId,x:event.clientX};
+    idle.settle(false);
+    surface.setPointerCapture(event.pointerId);
+  });
+  surface.addEventListener('pointermove',event=>{
+    if(!enabled)return;
+    const rect=surface.getBoundingClientRect();
+    if(event.pointerType==='mouse'){
+      aimX=((event.clientX-rect.left)/rect.width-.5)*.34;
+      aimY=((event.clientY-rect.top)/rect.height-.5)*.19;
+    }else if(startTouch?.id===event.pointerId){
+      aimX=Math.max(-.24,Math.min(.24,(event.clientX-startTouch.x)/rect.width*.92));
+    }else{return;}
+    schedule();
+  });
+  surface.addEventListener('lostpointercapture',releaseTilt);
+  surface.addEventListener('pointerleave',()=>{if(!startTouch)releaseTilt();});
+}
 let idlePose=null,idlePixels=0;
 function paint(phase){
   if(!render||!idlePose)return;
@@ -151,6 +155,7 @@ function measure(){
   origin=story.getBoundingClientRect().top+scrollY-pinTop;
   baseSize=Math.max(1,slot.clientWidth);
   highRes=Math.min(960,Math.round(baseSize*Math.min(1.65,devicePixelRatio)));
+  openingRes=Math.min(1080,Math.round(openingFrame.clientWidth*Math.min(1.75,devicePixelRatio)));
   traveller.style.setProperty('--art-size',baseSize+'px');
   markers.forEach((marker,i)=>marker.style.top=(stops[i]*run-pinTop)+'px');
   schedule();
@@ -169,6 +174,12 @@ function draw(now){
   let cx=mix(slotRect.left+slotRect.width/2,edgeSize/2+1,leaving);
   let cy=mix(slotRect.top+slotRect.height/2,innerHeight*.64,leaving);
   const phase=storyTime(progress);
+  if(phase<1){
+    const hero=openingFrame.getBoundingClientRect(),blend=smooth(phase);
+    cx=mix(hero.left+hero.width/2,cx,blend);
+    cy=mix(hero.top+hero.height/2,cy,blend);
+    size=mix(hero.width,size,blend);
+  }
   let routeTime=phase+leaving,stationEngagement=0;
   // Ease toward each reserved space while it passes reading height. Using
   // document order also works on phones where the cards stack vertically.
@@ -205,9 +216,9 @@ function draw(now){
   const gain=1-Math.exp(-Math.min(64,now-(previousTime||now-16))/80);
   previousTime=now;tiltX+=(aimX-tiltX)*gain;tiltY+=(aimY-tiltY)*gain;
   // The order instruments start their score at the original journey through the site.
-  const drawPose={...pose,score:Math.max(0,score-1),yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking,lookupFailed,releaseFailed};
+  const drawPose={...pose,score:Math.max(0,score-2),yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking,lookupFailed,releaseFailed};
   if(Math.abs(tiltX-aimX)+Math.abs(tiltY-aimY)>.002)schedule();
-  const pixels=size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96);
+  const pixels=phase<1?openingRes:(size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96));
   idlePose=drawPose;idlePixels=pixels;
   paint(idle.phase);
   idle.settle(Boolean(render)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
@@ -216,6 +227,7 @@ function draw(now){
   const middle=Math.round(phase);
   nav.style.setProperty('--read',progress);
   if(lastChapter!==middle){
+    pin.toggleAttribute('data-opening',middle===0);
     beats.forEach((beat,i)=>{
       const active=i===middle;
       beat.inert=!active;
@@ -227,13 +239,13 @@ function draw(now){
     const strip=nav.firstElementChild,a=links[middle].getBoundingClientRect(),box=strip.getBoundingClientRect();
     if(a.left<box.left||a.right>box.right)strip.scrollLeft+=a.left+a.width/2-box.left-box.width/2;
   }
-  if(!render && middle!==lastChapter)still.src=beats[middle].querySelector('.beat-art').getAttribute('src');
+  if(!render && middle>0 && middle!==lastChapter)still.src=beats[middle].querySelector('.beat-art').getAttribute('src');
   lastChapter=middle;
 }
 function turnOff(){
   idle.settle(false);
   enabled=false;tiltX=tiltY=aimX=aimY=0;startTouch=null;cancelAnimationFrame(frame);frame=0;lastChapter=-1;
-  traveller.hidden=true;nav.hidden=true;
+  traveller.hidden=true;nav.hidden=true;pin.removeAttribute('data-opening');
   root.classList.remove('story-rendered','scored');
   beats.forEach((beat,i)=>{markers[i].removeAttribute('id');beat.id=markers[i].dataset.target;beat.inert=false;beat.removeAttribute('style');});
   // Changing the opening's height also moves the following workbench.
@@ -253,7 +265,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=fold'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=aperture'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});

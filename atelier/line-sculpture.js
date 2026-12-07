@@ -68,7 +68,7 @@ function makeBand(){
   return new Mesh(geo,materials);
 }
 export async function createLine(canvas,redraw){
-  const folio=await loadProduct('cheft-fold.glb');
+  const [signature,folio]=await Promise.all([loadProduct('bitter-aperture.glb'),loadProduct('cheft-fold.glb')]);
   const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
   renderer.toneMapping=ACESFilmicToneMapping;
@@ -78,13 +78,21 @@ export async function createLine(canvas,redraw){
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
   const band=makeBand(),kit=instruments(redraw,folio);
-  group.add(band,kit.group);
+  group.add(signature,band,kit.group);
   let resolution=0;
   return (pose,size)=>{
     if(size!==resolution){renderer.setSize(size,size,false);resolution=size;}
     band.morphTargetInfluences[0]=pose.loop;
     group.position.y=pose.float;
-    kit.update(pose);
+    signature.visible=pose.signature>.001;
+    if(signature.visible){
+      const amount=pose.signature;
+      signature.scale.setScalar(1.09*amount);
+      signature.rotation.y=.58*Math.sin(pose.spindle*.48)+(1-amount)*1.24;
+      signature.rotation.z=.055*Math.sin(pose.spindle*.34);
+    }
+    kit.group.visible=pose.signature<.999;
+    if(kit.group.visible)kit.update(pose);
     const bandSize=pose.band*(1-pose.dial);
     band.visible=bandSize>.008;
     band.scale.setScalar(bandSize);band.position.set(pose.x,pose.y,.40*pose.dial);
