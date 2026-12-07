@@ -154,11 +154,8 @@ function receiptPress(redraw){
     pos.needsUpdate=true;uv.needsUpdate=true;lastFeed=feed;
   }};
 }
-export function instruments(redraw,dial){
-  const rotor=dial.getObjectByName('Rotor');
-  const bearing=new Group();
-  rotor.parent.add(bearing);
-  bearing.add(rotor);
+export function instruments(redraw,folio){
+  const left=folio.getObjectByName('LeftWing'),right=folio.getObjectByName('RightWing');
   const flow=flowMap(),reservations=flowMap(true),palette=specimens();
   const press=receiptPress(redraw),presswork=kineticPress(redraw);
   const marker=surface(32,16,(u,v)=>{
@@ -167,15 +164,19 @@ export function instruments(redraw,dial){
   },copper);
   const collar=bezel(.09,.017,.013,titanium);marker.add(collar);
   const onTrack=marker.position.clone();
-  const group=new Group();group.add(dial,flow,reservations,palette.group,press.group,presswork.group,marker);
+  const group=new Group();group.add(folio,flow,reservations,palette.group,press.group,presswork.group,marker);
   function show(object,value){object.visible=value>.008;if(object.visible)object.scale.setScalar(value);}
   return {group,update(p){
     marker.position.set(p.mx,p.my,p.mz);
 
     marker.rotation.z=p.roll;
-    show(dial,p.dial);dial.rotation.set(.14,-.18,.12+p.flow*.42);
-    dial.position.z=-.14;
-    bearing.rotation.y=p.spindle;
+    show(folio,p.dial);
+    if(folio.visible){
+      // The leading leaf clears its hinge first. Both arrive flat together.
+      const fold=1-p.unfold;
+      left.rotation.z=-2.129*fold*fold;
+      right.rotation.z=-.716*fold*(2-fold);
+    }
     show(flow,p.booking?0:p.flow);show(reservations,p.booking?p.flow:0);
     flow.rotation.set(-.22,-.18,.08);reservations.rotation.set(-.22,-.18,.08);
     if(p.flow>.01){
@@ -191,6 +192,6 @@ export function instruments(redraw,dial){
     press.group.rotation.y=-.46*departing;
     if(press.group.visible)press.update(p.feed,p.booking,p.delivery>.0001);
     presswork.update(p);
-    marker.visible=p.delivery+p.devices+p.stamp<.04;
+    marker.visible=p.dial<.04 && p.delivery+p.devices+p.stamp<.04;
   }};
 }

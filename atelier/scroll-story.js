@@ -27,8 +27,9 @@ const shortScreen=matchMedia('(max-height:510px) and (orientation:landscape)');
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*t;
-const rest={loop:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,attached:0,opened:0,mx:1.04,my:.73,mz:0};
+const rest={unfold:1,loop:0,pitch:.035,yaw:-.045,roll:-.035,band:0,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,attached:0,opened:0,mx:1.04,my:.73,mz:0};
 const chapters=[
+  {...rest,unfold:0,pitch:.27,yaw:.18,roll:-.14},
   rest,
   {...rest,dial:0,band:0,flow:1,mx:.79,my:-.48,mz:.16,pitch:.10,yaw:.03,roll:.13},
   {...rest,dial:0,loop:1,band:.79,palette:1,mx:.025,my:-1.02,mz:.44,y:.32,pitch:.08,yaw:.13,roll:-.05},
@@ -43,7 +44,7 @@ const chapters=[
   {...rest,dial:0,band:0,delivery:1,panel:1,started:1,attached:1,tracking:1,pitch:.08,yaw:-.15,roll:-.035},
   {...rest,dial:0,band:0,delivery:1,panel:1,started:1,attached:1,tracking:1,opened:1,pitch:.095,yaw:.10,roll:.034}
 ];
-const pose={...rest};
+const pose={...chapters[0]};
 const handoff=document.querySelector('.handoff-copy');
 const orderCopy=handoff.textContent;
 const deliveryCopy=document.querySelector('.delivery-copy');
@@ -97,7 +98,7 @@ function selectRoute(value){
   releaseCode.value=order.code;resetRelease();
   deliveryCopy.textContent=booking?'رها برای ساعت ۱۰ وقت طراحی گرفته. ربات اسمش، ساعت جلسه و همون کد روی رسیدش رو توی تلگرام برات می‌فرسته. جزئیات قرار همون‌جاست.':productMessage;
   handoff.textContent=booking?'کسی که وقت گرفته، باید بدونه چه ساعتی منتظرشی. این رسید نمونه، ساعت و کد پیگیری رو کنار هم می‌ذاره. توی پروژهٔ بیتر هم می‌تونی تحویل رسید و اعلان مدیر رو از نزدیک ببینی.':orderCopy;
-  if(enabled && lastChapter===1 && !render)still.src=source;
+  if(enabled && markers[lastChapter]?.dataset.target==='flow' && !render)still.src=source;
   document.querySelector('.route-caption').textContent=booking?'انتخاب خدمت ← ساعت آزاد ← تأیید رزرو':'انتخاب محصول ← مشخصات سفارش ← رسید';
   schedule();
 }
@@ -203,7 +204,8 @@ function draw(now){
   const rotation=leaving*(1-landing)*(1-stationEngagement)*clamp((scrollY-origin-run)/(Math.max(1,document.documentElement.scrollHeight-innerHeight-run)))*Math.PI*2;
   const gain=1-Math.exp(-Math.min(64,now-(previousTime||now-16))/80);
   previousTime=now;tiltX+=(aimX-tiltX)*gain;tiltY+=(aimY-tiltY)*gain;
-  const drawPose={...pose,score,yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking,lookupFailed,releaseFailed};
+  // The order instruments start their score at the original journey through the site.
+  const drawPose={...pose,score:Math.max(0,score-1),yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking,lookupFailed,releaseFailed};
   if(Math.abs(tiltX-aimX)+Math.abs(tiltY-aimY)>.002)schedule();
   const pixels=size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96);
   idlePose=drawPose;idlePixels=pixels;
@@ -251,7 +253,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=die'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=fold'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});

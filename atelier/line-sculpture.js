@@ -4,7 +4,7 @@ import {
   MeshPhysicalMaterial, OrthographicCamera, PlaneGeometry, Scene,
   WebGLRenderer
 } from '../sculpture/three-runtime.js';
-import {instruments} from './studio-objects.js?v=die';
+import {instruments} from './studio-objects.js?v=fold';
 import {studioLighting} from '../sculpture/scene.js';
 
 const turn=2*Math.PI, sections=168, profile=24;
@@ -68,7 +68,7 @@ function makeBand(){
   return new Mesh(geo,materials);
 }
 export async function createLine(canvas,redraw){
-  const dial=await loadProduct('signature-die.glb');
+  const folio=await loadProduct('cheft-fold.glb');
   const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
   renderer.toneMapping=ACESFilmicToneMapping;
@@ -77,7 +77,7 @@ export async function createLine(canvas,redraw){
   const key=new DirectionalLight(0xfff0cc,1.7);key.position.set(-2,3,4);
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
-  const band=makeBand(),kit=instruments(redraw,dial);
+  const band=makeBand(),kit=instruments(redraw,folio);
   group.add(band,kit.group);
   let resolution=0;
   return (pose,size)=>{
