@@ -83,7 +83,23 @@ html:not(.scored) .beat .story-action{justify-self:start}
 
 /* The first chapter is a full-stage portrait. The same canvas travels back
    into the workbench when the reader scrolls into the first project. */
-.story-pin[data-opening]{background:radial-gradient(ellipse at 47% 42%,#27232d 0%,#13121a 33%,var(--sheet) 72%)}
+.story-pin[data-opening]{background:var(--sheet)}
+.beat.opening{position:relative;isolation:isolate}
+.opening-set{display:none}
+.story-pin{isolation:isolate}
+.beat.opening::before,.scored .opening-set{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ inset:-12px calc(0px - var(--pad)) -20px;
+ background:linear-gradient(0deg,var(--sheet),transparent 25%,transparent 84%,var(--sheet)),url("art/bitter-raking-light.webp") center 48% / cover no-repeat;
+ opacity:.58
+}
+.scored .opening-set{display:block;inset:0;opacity:1;background:linear-gradient(0deg,var(--sheet) 5%,transparent 28%,transparent 79%,var(--sheet) 98%),url("art/bitter-raking-light.webp") center / cover no-repeat}
+.scored .beat.opening::before{display:none}
+
+@media(max-width:760px){.opening-set{display:none}
+.story-pin{isolation:isolate}
+.beat.opening::before,.scored .opening-set{background-size:100% 100%,auto 95%;opacity:.65}}
+
 .scored .story-pin[data-opening] .story-plate{visibility:hidden}
 .opening-frame{position:relative;aspect-ratio:1;justify-self:center;align-self:center;touch-action:pan-y pinch-zoom}
 .opening-frame .beat-art{display:block;width:100%;height:100%;object-fit:contain;max-width:none;margin:0}
@@ -93,7 +109,7 @@ html:not(.scored) .beat .story-action{justify-self:start}
 .opening-frame{width:min(66svh,67vw);max-height:100%}
 .opening-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:clamp(8px,2svh,24px)}
 .opening-foot h1{font-size:clamp(38px,4.6vw,80px);letter-spacing:-.065em;line-height:1.15}
-.opening-foot h1 em{color:var(--ink)}
+.opening-foot h1 em{color:#e4c3a2}
 .opening-links{display:flex;gap:clamp(16px,2.4vw,36px);align-items:center}
 .opening-links .story-action{margin:0}
 html:not(.scored) .beat.opening{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;min-height:calc(95svh - 90px);padding-top:0}

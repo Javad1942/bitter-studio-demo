@@ -68,12 +68,21 @@ function makeBand(){
   return new Mesh(geo,materials);
 }
 export async function createLine(canvas,redraw){
-  const [signature,folio]=await Promise.all([loadProduct('bitter-aperture.glb'),loadProduct('cheft-fold.glb')]);
+  const [signature,folio]=await Promise.all([loadProduct('bitter-intaglio.glb'),loadProduct('cheft-fold.glb')]);
   const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
   renderer.toneMapping=ACESFilmicToneMapping;
   const scene=new Scene(),group=new Group();
   scene.environment=studioLighting(renderer).texture;
+  // The key reflection travels over the inlaid front independently of the case studies.
+  const finishes=new Set();
+  signature.traverse(part=>{
+    if(!part.isMesh)return;
+    for(const material of [].concat(part.material)){
+      material.envMap=scene.environment;
+      finishes.add(material);
+    }
+  });
   const key=new DirectionalLight(0xfff0cc,1.7);key.position.set(-2,3,4);
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
@@ -87,9 +96,16 @@ export async function createLine(canvas,redraw){
     signature.visible=pose.signature>.001;
     if(signature.visible){
       const amount=pose.signature;
-      signature.scale.setScalar(1.09*amount);
-      signature.rotation.y=.58*Math.sin(pose.spindle*.48)+(1-amount)*1.24;
-      signature.rotation.z=.055*Math.sin(pose.spindle*.34);
+      const lift=1-amount;
+      const sweep=Math.sin(pose.spindle*.43);
+      signature.scale.setScalar(1.09*amount*(1+.30*lift));
+      signature.position.set(-.31*lift*lift,.48*lift*lift,.65*lift);
+      signature.rotation.y=.46*sweep+1.40*lift*lift;
+      signature.rotation.z=.046*Math.sin(pose.spindle*.34)+.17*lift;
+      for(const finish of finishes){
+        finish.envMapRotation.y=-.24*sweep-.20*lift;
+        finish.envMapRotation.z=.09*Math.sin(pose.spindle*.28);
+      }
     }
     kit.group.visible=pose.signature<.999;
     if(kit.group.visible)kit.update(pose);

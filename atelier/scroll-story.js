@@ -23,6 +23,7 @@ const traveller=document.createElement('div'),canvas=document.createElement('can
 traveller.className='traveller';traveller.setAttribute('aria-hidden','true');traveller.hidden=true;
 traveller.append(canvas);document.body.append(traveller);
 const openingFrame=story.querySelector('.opening-frame');
+const openingSet=story.querySelector('.opening-set');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const shortScreen=matchMedia('(max-height:510px) and (orientation:landscape)');
 const clamp=v=>Math.max(0,Math.min(1,v));
@@ -126,11 +127,14 @@ for(const surface of [plate,openingFrame]){
   surface.addEventListener('pointermove',event=>{
     if(!enabled)return;
     const rect=surface.getBoundingClientRect();
+    const inspecting=surface===openingFrame;
     if(event.pointerType==='mouse'){
-      aimX=((event.clientX-rect.left)/rect.width-.5)*.34;
-      aimY=((event.clientY-rect.top)/rect.height-.5)*.19;
+      aimX=((event.clientX-rect.left)/rect.width-.5)*(inspecting ? .90 : .34);
+      aimY=((event.clientY-rect.top)/rect.height-.5)*(inspecting ? .38 : .19);
     }else if(startTouch?.id===event.pointerId){
-      aimX=Math.max(-.24,Math.min(.24,(event.clientX-startTouch.x)/rect.width*.92));
+      const limit=inspecting ? .82 : .24;
+      const drag=(event.clientX-startTouch.x)/rect.width;
+      aimX=Math.max(-limit,Math.min(limit,drag*(inspecting ? 1.8 : .92)));
     }else{return;}
     schedule();
   });
@@ -155,7 +159,7 @@ function measure(){
   origin=story.getBoundingClientRect().top+scrollY-pinTop;
   baseSize=Math.max(1,slot.clientWidth);
   highRes=Math.min(960,Math.round(baseSize*Math.min(1.65,devicePixelRatio)));
-  openingRes=Math.min(1080,Math.round(openingFrame.clientWidth*Math.min(1.75,devicePixelRatio)));
+  openingRes=Math.min(1080,Math.round(openingFrame.clientWidth*Math.max(1.35,Math.min(1.75,devicePixelRatio))));
   traveller.style.setProperty('--art-size',baseSize+'px');
   markers.forEach((marker,i)=>marker.style.top=(stops[i]*run-pinTop)+'px');
   schedule();
@@ -174,6 +178,7 @@ function draw(now){
   let cx=mix(slotRect.left+slotRect.width/2,edgeSize/2+1,leaving);
   let cy=mix(slotRect.top+slotRect.height/2,innerHeight*.64,leaving);
   const phase=storyTime(progress);
+  openingSet.style.opacity=String(.60*(1-smooth((phase-.06)/.80)));
   if(phase<1){
     const hero=openingFrame.getBoundingClientRect(),blend=smooth(phase);
     cx=mix(hero.left+hero.width/2,cx,blend);
@@ -265,7 +270,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=aperture'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=intaglio'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
