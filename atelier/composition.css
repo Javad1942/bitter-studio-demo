@@ -1,6 +1,6 @@
 /* A single sheet holds the drawing, its annotations and the scroll chapters. */
 .composition,.landing{--sheet:var(--bg);--letter:var(--ink);--marker:var(--accent);--rule:#cec3bd30;color:var(--letter);background:var(--sheet)}
-.composition{position:relative;isolation:isolate;--story-run:min(836svh,8000px)}
+.composition{position:relative;isolation:isolate;--story-run:min(1152svh,11600px)}
 .composition header{border-color:var(--rule)}
 .composition .modes,.composition .menu nav{color:var(--ink)}.composition .menu summary{border-color:var(--rule)}
 .story-pin{position:relative;background:radial-gradient(ellipse at 28% 42%,#182c413d,transparent 54%),var(--sheet);display:flex;flex-direction:column;justify-content:space-between}
@@ -58,7 +58,7 @@ html:not(.scored) .beat .story-action{justify-self:start}
 @media(min-width:761px){.story-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}.beat :is(h1,h2){font-size:clamp(48px,5.55vw,104px)}}
 @media(max-width:760px){.beat .route-caption{font-size:12px}.route-choice{margin-top:6px}}
 
-.scored .beat{transition:opacity 160ms ease}
+.scored .beat{transition:opacity 280ms ease}
 .story-plate{touch-action:pan-y pinch-zoom}
 @media(min-width:761px){.story-layout{gap:clamp(20px,3vw,60px)}.art-slot{width:min(100%,65svh)}}
 @media(max-width:365px){.story-nav div{gap:0}.story-nav a{font-size:12px}}
@@ -78,3 +78,5 @@ html:not(.scored) .beat .story-action{justify-self:start}
 /* Reserve the lookup feedback row so a successful check keeps the stage pinned. */
 .sample-lookup .release-result{direction:rtl;justify-content:space-between;align-items:center;min-height:44px}
 .release-result .released-link{display:inline-flex;align-items:center;min-height:44px;color:var(--marker);font-size:13px;font-weight:650}
+
+.intro-links{display:flex;flex-wrap:wrap;column-gap:24px;align-items:center;grid-column:1}

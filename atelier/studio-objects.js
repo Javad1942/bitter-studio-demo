@@ -4,33 +4,23 @@ import {CanvasTexture,Group,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace}
 import {turn,titanium,copper,graphite,surface,bezel,face} from './metalwork.js';
 import {kineticPress} from './kinetic-press.js';
 
-function seal(){
+function seal(redraw){
   const dial=new Group();
   const outer=bezel(1.40,.11,.08,titanium,true),inner=bezel(1.23,.019,.032,copper);
   const shoulder=bezel(1.335,.042,.105,graphite);
   const lip=bezel(1.363,.017,.108,copper);
   dial.add(outer,inner,shoulder,lip);
-  const marks=face(2.76,2.76,(ctx,w,h)=>{
-    ctx.translate(w/2,h/2);
-    const field=ctx.createRadialGradient(-w*.09,-h*.23,2,0,0,w*.51);
-    field.addColorStop(0,'#444151');field.addColorStop(.63,'#262632');field.addColorStop(1,'#111720');
-    ctx.fillStyle=field;ctx.beginPath();ctx.arc(0,0,w*.473,0,turn);ctx.fill();
-    // Interlaced engine-turning is cut into the face, underneath the metal band.
-    for(let band=0;band<24;band++){
-      ctx.beginPath();
-      for(let j=0;j<=540;j++){
-        const angle=j/540*turn;
-        const radius=w*(.21+band*.007+.050*Math.cos(12*angle+band*.23));
-        const x=radius*Math.cos(angle),y=radius*Math.sin(angle);
-        if(!j)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-      }
-      ctx.strokeStyle=band%3===0?'#ab8c854f':'#a2a3b941';ctx.lineWidth=.85;ctx.stroke();
-    }
-    for(let i=0;i<60;i++){
-      const deep=i%5===0;ctx.fillStyle=deep?'#deb28e':'#838794';
-      ctx.fillRect(-.9,-w*.463,deep?2:1,deep?9:4);ctx.rotate(turn/60);
-    }
+  const marks=face(2.76,2.76,(c,w,h)=>{
+    c.fillStyle='#241f29';c.beginPath();c.arc(w/2,h/2,w*.473,0,turn);c.fill();
   },704);
+  const relief=new Image();
+  relief.onload=()=>{
+    const map=marks.material.map,canvas=map.image,c=canvas.getContext('2d'),size=canvas.width;
+    c.save();c.beginPath();c.arc(size/2,size/2,size*.473,0,turn);c.clip();
+    c.drawImage(relief,0,0,size,size);c.restore();
+    map.needsUpdate=true;redraw();
+  };
+  relief.src=new URL('./art/seal-enamel.webp',import.meta.url);
   marks.position.z=.09;dial.add(marks);return dial;
 }
 function iconDisk(kind,radius){
@@ -184,7 +174,7 @@ function receiptPress(redraw){
   }};
 }
 export function instruments(redraw){
-  const dial=seal(),flow=flowMap(),reservations=flowMap(true),palette=specimens();
+  const dial=seal(redraw),flow=flowMap(),reservations=flowMap(true),palette=specimens();
   const press=receiptPress(redraw),presswork=kineticPress(redraw);
   const marker=surface(32,16,(u,v)=>{
     const latitude=Math.PI*v;

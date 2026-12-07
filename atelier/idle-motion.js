@@ -16,7 +16,7 @@ syncToggle();
 
 // The slope of this curve stays positive. The drive accelerates and coasts
 // without stopping, reversing, or accumulating a discontinuity at a loop seam.
-export const spindleAngle=seconds=>seconds*.78-.76*Math.sin(seconds*.83);
+export const spindleAngle=seconds=>seconds*.24-.40*Math.sin(seconds*.33);
 
 // Only repaint a settled, visible model. The interactive render loop retains the
 // last idle phase, so a touch or scroll can take over without a jump.
@@ -36,12 +36,12 @@ export function idleMotion(paint){
     last=now;paint(phase);queue(interval);
   }
   function settle(inView){
-    visible=inView;stop();queue(360);
+    visible=inView;stop();queue(820);
   }
   function sync(){
     stop();
     if(reduce.matches){phase=0;if(visible&&!document.hidden)paint(phase);}
-    queue(360);
+    queue(820);
   }
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('atelier-idle',sync);

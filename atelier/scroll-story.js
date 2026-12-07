@@ -1,4 +1,4 @@
-import {idleMotion,spindleAngle} from './idle-motion.js?v=press';
+import {idleMotion,spindleAngle} from './idle-motion.js?v=edition';
 import {sampleOrder} from './order-story.js?v=handover';
 const root=document.documentElement;
 const story=document.querySelector('.composition'),pin=story.querySelector('.story-pin');
@@ -6,6 +6,12 @@ const slot=story.querySelector('.art-slot'),dock=document.querySelector('.dock')
 const beats=[...story.querySelectorAll('.beat')], nav=story.querySelector('.story-nav');
 const links=[...nav.querySelectorAll('a')];
 const last=beats.length-1,stops=beats.map((_,i)=>i/last);
+// Give controls a longer reading window on either side of their chapter marker.
+const holds=beats.map(beat=>beat.querySelector('form,fieldset') ? .16 : .075);
+function storyTime(progress){
+  const raw=progress*last,from=Math.min(last-1,Math.floor(raw));
+  return from+clamp((raw-from-holds[from])/(1-holds[from]-holds[from+1]));
+}
 const still=slot.querySelector('img');
 const stations=[...document.querySelectorAll('.waypoint')];
 const markers=beats.map(beat=>{
@@ -129,10 +135,10 @@ plate.addEventListener('pointerleave',()=>{if(!startTouch)releaseTilt();});
 let idlePose=null,idlePixels=0;
 function paint(phase){
   if(!render||!idlePose)return;
-  const sway=Math.sin(phase*.82),breath=Math.sin(phase*.71);
+  const sway=Math.sin(phase*.42),breath=Math.sin(phase*.36);
   const spindle=spindleAngle(phase);
   render({...idlePose,sway,spindle,yaw:idlePose.yaw+.053*sway,pitch:idlePose.pitch+.022*breath,
-    roll:idlePose.roll+.017*Math.sin(phase*.57),float:.026*breath},idlePixels);
+    roll:idlePose.roll+.017*Math.sin(phase*.29),float:.026*breath},idlePixels);
 }
 const idle=idleMotion(paint);
 function measure(){
@@ -161,7 +167,8 @@ function draw(now){
   let size=mix(slotRect.width,edgeSize,leaving);
   let cx=mix(slotRect.left+slotRect.width/2,edgeSize/2+1,leaving);
   let cy=mix(slotRect.top+slotRect.height/2,innerHeight*.64,leaving);
-  let routeTime=progress*last+leaving,stationEngagement=0;
+  const phase=storyTime(progress);
+  let routeTime=phase+leaving,stationEngagement=0;
   // Ease toward each reserved space while it passes reading height. Using
   // document order also works on phones where the cards stack vertically.
   if(leaving>0 && landing<1){
@@ -204,7 +211,7 @@ function draw(now){
   idle.settle(Boolean(render)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
   if(render)root.classList.add('story-rendered');
   traveller.hidden=!render;
-  const phase=progress*last,middle=Math.round(phase);
+  const middle=Math.round(phase);
   nav.style.setProperty('--read',progress);
   if(lastChapter!==middle){
     beats.forEach((beat,i)=>{
@@ -244,7 +251,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=press'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=edition'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});

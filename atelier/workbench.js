@@ -1,4 +1,4 @@
-import {idleMotion,spindleAngle} from './idle-motion.js?v=press';
+import {idleMotion,spindleAngle} from './idle-motion.js?v=edition';
 const root=document.documentElement;
 const modes=document.querySelector('.modes');
 function setMode(mode){
@@ -65,9 +65,9 @@ function measure(){
   schedule();
 }
 function paintDesk(phase){
-  const sway=Math.sin(phase*.74);
+  const sway=Math.sin(phase*.38);
   assembly.style.setProperty('--pitch',(8*(1-progress)-y*5+.62*sway)+'deg');
-  assembly.style.setProperty('--yaw',(-13*(1-progress)+x*9+1.40*Math.sin(phase*.59))+'deg');
+  assembly.style.setProperty('--yaw',(-13*(1-progress)+x*9+1.40*Math.sin(phase*.31))+'deg');
   pointer?.(progress,x,y,spindleAngle(phase));
 }
 const idle=idleMotion(paintDesk);
