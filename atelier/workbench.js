@@ -99,12 +99,12 @@ function draw(now){
   if(Math.abs(targetX-x)+Math.abs(targetY-y)>.001)schedule();
 }
 async function loadPointer(){
-  if(loading||!interactive()||!visible)return;
+  if(pointer||loading||!interactive()||!visible)return;
   loading=true;
   try{
-    const module=await import('./pointer-sculpture.js?v=press');
+    const module=await import('./pointer-sculpture.js?v=die');
     if(!interactive()){loading=false;return;}
-    pointer=module.makePointer(canvas);
+    pointer=await module.makePointer(canvas);
     schedule();
   }catch{still.hidden=false;canvas.hidden=true;}
 }

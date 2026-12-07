@@ -251,9 +251,9 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=edition'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=die'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
-      render=createLine(canvas,schedule);
+      render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
       [...chapters.slice(1),rest].forEach((chapter,i)=>{
         const {feed,...assembly}=chapter;

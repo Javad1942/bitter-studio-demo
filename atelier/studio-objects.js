@@ -4,25 +4,6 @@ import {CanvasTexture,Group,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace}
 import {turn,titanium,copper,graphite,surface,bezel,face} from './metalwork.js';
 import {kineticPress} from './kinetic-press.js';
 
-function seal(redraw){
-  const dial=new Group();
-  const outer=bezel(1.40,.11,.08,titanium,true),inner=bezel(1.23,.019,.032,copper);
-  const shoulder=bezel(1.335,.042,.105,graphite);
-  const lip=bezel(1.363,.017,.108,copper);
-  dial.add(outer,inner,shoulder,lip);
-  const marks=face(2.76,2.76,(c,w,h)=>{
-    c.fillStyle='#241f29';c.beginPath();c.arc(w/2,h/2,w*.473,0,turn);c.fill();
-  },704);
-  const relief=new Image();
-  relief.onload=()=>{
-    const map=marks.material.map,canvas=map.image,c=canvas.getContext('2d'),size=canvas.width;
-    c.save();c.beginPath();c.arc(size/2,size/2,size*.473,0,turn);c.clip();
-    c.drawImage(relief,0,0,size,size);c.restore();
-    map.needsUpdate=true;redraw();
-  };
-  relief.src=new URL('./art/seal-enamel.webp',import.meta.url);
-  marks.position.z=.09;dial.add(marks);return dial;
-}
 function iconDisk(kind,radius){
   const disk=new Group(),ring=bezel(radius,.045,.045,copper);
   const symbol=face(radius*1.94,radius*1.94,(c,w,h)=>{
@@ -173,8 +154,12 @@ function receiptPress(redraw){
     pos.needsUpdate=true;uv.needsUpdate=true;lastFeed=feed;
   }};
 }
-export function instruments(redraw){
-  const dial=seal(redraw),flow=flowMap(),reservations=flowMap(true),palette=specimens();
+export function instruments(redraw,dial){
+  const rotor=dial.getObjectByName('Rotor');
+  const bearing=new Group();
+  rotor.parent.add(bearing);
+  bearing.add(rotor);
+  const flow=flowMap(),reservations=flowMap(true),palette=specimens();
   const press=receiptPress(redraw),presswork=kineticPress(redraw);
   const marker=surface(32,16,(u,v)=>{
     const latitude=Math.PI*v;
@@ -188,7 +173,9 @@ export function instruments(redraw){
     marker.position.set(p.mx,p.my,p.mz);
 
     marker.rotation.z=p.roll;
-    show(dial,p.dial);dial.rotation.set(.16,-.16,.22+p.flow*.42+p.spindle*.48);dial.position.z=-.34;
+    show(dial,p.dial);dial.rotation.set(.14,-.18,.12+p.flow*.42);
+    dial.position.z=-.14;
+    bearing.rotation.y=p.spindle;
     show(flow,p.booking?0:p.flow);show(reservations,p.booking?p.flow:0);
     flow.rotation.set(-.22,-.18,.08);reservations.rotation.set(-.22,-.18,.08);
     if(p.flow>.01){

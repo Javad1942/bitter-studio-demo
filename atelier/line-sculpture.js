@@ -1,9 +1,10 @@
+import {loadProduct} from './blender-model.js';
 import {
   ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, Mesh,
   MeshPhysicalMaterial, OrthographicCamera, PlaneGeometry, Scene,
   WebGLRenderer
 } from '../sculpture/three-runtime.js';
-import {instruments} from './studio-objects.js?v=edition';
+import {instruments} from './studio-objects.js?v=die';
 import {studioLighting} from '../sculpture/scene.js';
 
 const turn=2*Math.PI, sections=168, profile=24;
@@ -66,7 +67,8 @@ function makeBand(){
   }
   return new Mesh(geo,materials);
 }
-export function createLine(canvas,redraw){
+export async function createLine(canvas,redraw){
+  const dial=await loadProduct('signature-die.glb');
   const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
   renderer.toneMapping=ACESFilmicToneMapping;
@@ -75,7 +77,7 @@ export function createLine(canvas,redraw){
   const key=new DirectionalLight(0xfff0cc,1.7);key.position.set(-2,3,4);
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
-  const band=makeBand(),kit=instruments(redraw);
+  const band=makeBand(),kit=instruments(redraw,dial);
   group.add(band,kit.group);
   let resolution=0;
   return (pose,size)=>{
@@ -83,8 +85,9 @@ export function createLine(canvas,redraw){
     band.morphTargetInfluences[0]=pose.loop;
     group.position.y=pose.float;
     kit.update(pose);
-    band.visible=pose.band>.008;
-    band.scale.setScalar(pose.band);band.position.set(pose.x,pose.y,.40*pose.dial);
+    const bandSize=pose.band*(1-pose.dial);
+    band.visible=bandSize>.008;
+    band.scale.setScalar(bandSize);band.position.set(pose.x,pose.y,.40*pose.dial);
     group.rotation.set(pose.pitch,pose.yaw,pose.roll);
     band.rotation.y=pose.dial*.51*Math.sin(pose.spindle*.64);
     band.rotation.z=pose.spindle*(pose.dial*.64+pose.palette*.28);

@@ -46,7 +46,7 @@ h1{font-size:clamp(48px,5.8vw,106px)}h1>span{display:block;color:var(--lilac)}.d
 .type-key::before{content:"";position:absolute;inset:4% 8% 15% 5%;border-radius:21%;background:linear-gradient(135deg,#ebe0fb,#ae9dc9);box-shadow:inset 1px 1px 2px #fff8}
 .type-key span{position:absolute;inset:0 2% 14% 0;display:grid;place-items:center;color:#40334e;font-size:6.7cqw;font-weight:720;line-height:1}
 .cursor{position:absolute;left:68%;top:62%;width:27%;aspect-ratio:1;transform:translate3d(var(--cursor-x,0%),var(--cursor-y,0%),45px);filter:drop-shadow(3px 12px 8px #150d2450)}
-.cursor-still{position:absolute;inset:12% 18%;clip-path:polygon(5% 0,95% 48%,65% 58%,88% 88%,67% 100%,45% 67%,23% 91%);background:linear-gradient(137deg,#fff 8%,#ad9bbb 39%,#ede8ff 43%,#817589 46%,#3f384e 62%,#d1c9da 80%)}.cursor canvas{position:absolute;inset:0;width:100%;height:100%}
+.cursor-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.cursor canvas{position:absolute;inset:0;width:100%;height:100%}
 .sample-controls{position:relative;z-index:2;justify-content:center;gap:4px;direction:rtl;margin:14px auto 0}
 .sample-controls button{gap:8px;justify-content:center;min-height:44px;background:transparent;color:var(--muted);border:1px solid transparent;padding:6px 13px;border-radius:24px;font-size:13px;font-weight:650}
 .sample-controls button[aria-pressed=true]{border-color:var(--line);background:var(--panel);color:var(--ink)}.sample-controls i{width:10px;height:10px;border-radius:50%;background:#baabce}.sample-controls [data-sample=cheft] i{background:#ff7757}.sample-controls [data-sample=bokhar] i{background:#ad7956}
