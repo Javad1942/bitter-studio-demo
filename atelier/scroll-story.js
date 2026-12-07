@@ -1,5 +1,5 @@
 import {idleMotion} from './idle-motion.js';
-import {sampleOrder} from './order-story.js';
+import {sampleOrder} from './order-story.js?v=handover';
 const root=document.documentElement;
 const story=document.querySelector('.composition'),pin=story.querySelector('.story-pin');
 const slot=story.querySelector('.art-slot'),dock=document.querySelector('.dock');
@@ -21,7 +21,7 @@ const shortScreen=matchMedia('(max-height:510px) and (orientation:landscape)');
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*t;
-const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,mx:1.04,my:.73,mz:0};
+const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,attached:0,opened:0,mx:1.04,my:.73,mz:0};
 const chapters=[
   rest,
   {...rest,dial:0,band:0,flow:1,mx:.79,my:-.48,mz:.16,pitch:.10,yaw:.03,roll:.13},
@@ -32,7 +32,10 @@ const chapters=[
   {...rest,dial:0,band:0,delivery:1,feed:1,mx:-.83,my:.75,mz:.28,pitch:.055,yaw:-.115,roll:-.045},
   {...rest,dial:0,band:0,delivery:1,panel:1,pitch:.16,yaw:.14,roll:.042},
   {...rest,dial:0,band:0,delivery:1,panel:1,started:1,pitch:.11,yaw:-.09,roll:-.018},
-  {...rest,dial:0,band:0,delivery:1,panel:1,started:1,tracking:1,pitch:.065,yaw:-.12,roll:-.055}
+  {...rest,dial:0,band:0,delivery:1,panel:1,started:1,tracking:1,pitch:.065,yaw:-.12,roll:-.055},
+  {...rest,dial:0,band:0,delivery:1,panel:1,started:1,attached:1,pitch:.10,yaw:.14,roll:.035},
+  {...rest,dial:0,band:0,delivery:1,panel:1,started:1,attached:1,tracking:1,pitch:.08,yaw:-.15,roll:-.035},
+  {...rest,dial:0,band:0,delivery:1,panel:1,started:1,attached:1,tracking:1,opened:1,pitch:.095,yaw:.10,roll:.034}
 ];
 const pose={...rest};
 const handoff=document.querySelector('.handoff-copy');
@@ -50,10 +53,28 @@ lookup.addEventListener('submit',event=>{
   codeInput.setAttribute('aria-invalid',String(!matches));lookupFailed=!matches;schedule();
 });
 codeInput.addEventListener('input',()=>{result.textContent='';codeInput.removeAttribute('aria-invalid');});
+const release=document.querySelector('.release-lookup'),releaseCode=release.querySelector('input');
+const releaseResult=release.querySelector('output'),releaseLink=release.querySelector('a');
+let releaseFailed=false;
+release.hidden=false;
+function resetRelease(){
+  releaseFailed=false;releaseLink.hidden=true;releaseResult.textContent='';
+  releaseCode.removeAttribute('aria-invalid');schedule();
+}
+releaseCode.addEventListener('input',resetRelease);
+release.addEventListener('submit',event=>{
+  event.preventDefault();
+  const order=sampleOrder(booking);
+  releaseFailed=normalizeCode(releaseCode.value)!==normalizeCode(order.code);
+  releaseCode.setAttribute('aria-invalid',String(releaseFailed));
+  releaseResult.textContent=releaseFailed?'کد نمونه روی رسید '+order.code+' است.':'تحویل شد · '+order.site;
+  releaseLink.hidden=releaseFailed;schedule();
+});
 const choice=document.querySelector('.route-choice');
 choice.hidden=false;
-choice.addEventListener('change',event=>{
-  booking=event.target.value==='booking';
+function selectRoute(value){
+  booking=value==='booking';
+  choice.querySelector('input[value="'+(booking?'booking':'order')+'"]').checked=true;
   const picture=choice.closest('.beat').querySelector('.beat-art');
   const source=booking?'booking-map.webp':'route-map.webp';
   picture.src=source;
@@ -62,12 +83,23 @@ choice.addEventListener('change',event=>{
   document.querySelector('.delivery-caption bdi').textContent=sampleOrder(booking).code;
   for(const image of story.querySelectorAll('[data-model]'))image.src=(booking?'booking-':'order-')+image.dataset.model+'.webp';
   lookupFailed=false;codeInput.value=sampleOrder(booking).code;result.textContent='';codeInput.removeAttribute('aria-invalid');
+  const order=sampleOrder(booking);
+  for(const name of story.querySelectorAll('[data-site-name]'))name.textContent=order.site;
+  for(const link of story.querySelectorAll('.released-link')){
+    link.href=order.url;link.textContent='ورود به سایت '+order.site+' ↖';
+  }
+  releaseCode.value=order.code;resetRelease();
   deliveryCopy.textContent=booking?'رها برای ساعت ۱۰ وقت طراحی گرفته. ربات اسمش، ساعت جلسه و همون کد روی رسیدش رو توی تلگرام برات می‌فرسته. جزئیات قرار همون‌جاست.':productMessage;
   handoff.textContent=booking?'کسی که وقت گرفته، باید بدونه چه ساعتی منتظرشی. این رسید نمونه، ساعت و کد پیگیری رو کنار هم می‌ذاره. توی پروژهٔ بیتر هم می‌تونی تحویل رسید و اعلان مدیر رو از نزدیک ببینی.':orderCopy;
   if(enabled && lastChapter===1 && !render)still.src=source;
   document.querySelector('.route-caption').textContent=booking?'انتخاب خدمت ← ساعت آزاد ← تأیید رزرو':'انتخاب محصول ← مشخصات سفارش ← رسید';
   schedule();
-});
+}
+function rememberRoute(){
+  history.replaceState({...history.state,atelierRoute:booking?'booking':'order'},'');
+}
+choice.addEventListener('change',event=>{selectRoute(event.target.value);rememberRoute();});
+window.addEventListener('hashchange',rememberRoute);
 let render,timeline,enabled=false,loading=false,lost=false,frame=0,lastChapter=-1;
 let run=1,origin=0,baseSize=1,highRes=1;
 function schedule(){if(enabled&&!frame&&!document.hidden)frame=requestAnimationFrame(draw);}
@@ -163,7 +195,7 @@ function draw(now){
   const rotation=leaving*(1-landing)*(1-stationEngagement)*clamp((scrollY-origin-run)/(Math.max(1,document.documentElement.scrollHeight-innerHeight-run)))*Math.PI*2;
   const gain=1-Math.exp(-Math.min(64,now-(previousTime||now-16))/80);
   previousTime=now;tiltX+=(aimX-tiltX)*gain;tiltY+=(aimY-tiltY)*gain;
-  const drawPose={...pose,score,yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking,lookupFailed};
+  const drawPose={...pose,score,yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking,lookupFailed,releaseFailed};
   if(Math.abs(tiltX-aimX)+Math.abs(tiltY-aimY)>.002)schedule();
   const pixels=size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96);
   idlePose=drawPose;idlePixels=pixels;
@@ -211,7 +243,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=tracking'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=handover'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
@@ -231,4 +263,5 @@ window.addEventListener('resize',measure);
 window.addEventListener('scroll',schedule,{passive:true});
 document.addEventListener('visibilitychange',schedule);
 reduced.addEventListener('change',configure);shortScreen.addEventListener('change',configure);
+if(history.state?.atelierRoute==='booking')selectRoute('booking');
 configure();
