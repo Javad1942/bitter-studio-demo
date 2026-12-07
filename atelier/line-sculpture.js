@@ -3,7 +3,7 @@ import {
   MeshBasicMaterial, MeshPhysicalMaterial, OrthographicCamera, PlaneGeometry, Scene,
   SRGBColorSpace, WebGLRenderer
 } from '../sculpture/three-runtime.js';
-import {instruments} from './studio-objects.js?v=delivery';
+import {instruments} from './studio-objects.js?v=tracking';
 import {studioLighting} from '../sculpture/scene.js';
 
 const turn=2*Math.PI, sections=168, profile=24;

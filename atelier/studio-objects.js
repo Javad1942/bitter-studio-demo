@@ -245,6 +245,88 @@ function paperPlane(){
   }
   return group;
 }
+// Two machined enclosures share a tracking plate. Paint their displays only
+// when the record or its status changes; scrolling moves the meshes themselves.
+function orderConsole(redraw){
+  const desk=new Group(),reader=new Group();
+  const panel=chip(3.12,2.24,'#333244',()=>{},.19);
+  const handset=chip(1.95,2.92,'#62584e',()=>{},.22);
+  const display=face(2.94,1.94,()=>{},768),paper=face(1.77,2.64,()=>{},560);
+  display.position.set(0,.034,.105);paper.position.set(0,.012,.12);
+  for(const item of [display,paper])item.renderOrder=1;
+  // A rear hinge and weighted foot keep the owner's console on the desk.
+  const hinge=chip(.92,.44,'#4e4b54',()=>{},.28);
+  hinge.position.set(0,-1.09,-.22);hinge.rotation.x=-.26;
+  const foot=chip(1.63,.105,'#8e8279',()=>{},.43);
+  foot.position.set(0,-1.32,-.17);
+  desk.add(hinge,foot,panel,display);reader.add(handset,paper);
+  const speaker=chip(.41,.026,'#161e20',()=>{},.01);
+  speaker.position.set(0,1.392,.119);reader.add(speaker);
+  const home=chip(.45,.025,'#b7ac97',()=>{},.01);
+  home.position.set(0,-1.37,.119);reader.add(home);
+  for(const x of [-1.25,1.25]){
+    const rivet=bezel(.034,.009,.009,copper);rivet.position.set(x,-1.035,.10);desk.add(rivet);
+  }
+  const carriage=chip(.24,.17,'#d7c6ae',(c,w,h)=>{
+    c.fillStyle='#85786c';for(let i=1;i<=3;i++)c.fillRect(w*(.23+i*.11),h*.26,3,h*.48);
+  },.067);
+  carriage.renderOrder=3;carriage.children[1].renderOrder=3;desk.add(carriage);
+  let booking=false,started=false,lookupFailed=false;
+  function paint(mesh,draw){
+    const map=mesh.material.map,c=map.image.getContext('2d'),w=map.image.width,h=map.image.height;
+    c.save();c.clearRect(0,0,w,h);c.scale(w/600,h/600);
+    const box=(x,y,width,height,r,color)=>{
+      c.fillStyle=color;c.beginPath();c.roundRect(x,y,width,height,r);c.fill();
+    };
+    const label=(value,x,y,size,color,latin=false)=>{
+      c.direction=latin?'ltr':'rtl';c.textAlign=latin?'left':'right';c.fillStyle=color;
+      c.font=(latin?'600 '+size+'px monospace':'600 '+size+'px Estedad,Tahoma');
+      c.save();c.translate(x,y);c.scale(Math.sqrt(h/w),Math.sqrt(w/h));c.fillText(value,0,0);c.restore();
+    };
+    c.beginPath();c.roundRect(0,0,600,600,24);c.clip();draw(box,label,c);
+    c.restore();map.needsUpdate=true;
+  }
+  function paintDesk(){
+    const order=sampleOrder(booking);
+    paint(display,(box,label,c)=>{
+      box(0,0,600,600,0,'#1d202d');box(0,0,600,104,0,'#292d3e');
+      label('پنل صاحب سایت',558,71,39,'#f3e7d6');label('Bitter',28,67,30,'#d8ab8b',true);
+      box(22,134,208,410,19,'#303342');label('کد پرونده',206,205,27,'#ede2d7');
+      for(let i=0;i<42;i++)box(37+i*4.2,377,(i%3)+1,58,0,'#b3a5a1');
+      label('رسید مشتری',205,490,24,'#c7bab2');
+      label(order.name,562,203,44,'#f5e9d8');label(order.detail,562,271,28,'#ccc6c3');
+      box(260,307,300,2,0,'#454857');
+      label('وضعیت پرونده',562,368,27,'#bebdc7');
+      label(started?'در حال انجام':'در انتظار بررسی',562,441,38,started?'#b6e0c3':'#e5bf9e');
+      box(281,476,258,54,24,'#111720');box(290,498,240,8,4,started?'#7fa98e':'#8c7c75');
+    });
+  }
+  function paintReader(){
+    const order=sampleOrder(booking);
+    paint(paper,(box,label,c)=>{
+      box(0,0,600,600,0,'#efe3cf');box(0,0,600,165,0,'#28453e');
+      label('Bitter',35,52,29,'#bfd6c3',true);label('پیگیری من',546,133,64,'#f3ead7');
+      label('کد روی رسید',548,226,37,'#584b44');
+      c.setLineDash([6,7]);c.strokeStyle='#a89b8c';c.beginPath();c.moveTo(32,338);c.lineTo(568,338);c.stroke();c.setLineDash([]);
+      label(order.detail,548,395,36,'#413c37');label('آخرین وضعیت',548,453,32,'#675d52');
+      box(35,476,530,93,20,lookupFailed?'#e7caba':'#cbdac1');label(lookupFailed?'کد پیدا نشد':'در حال انجام',521,540,53,lookupFailed?'#6a4234':'#284337');
+      c.save();c.translate(88,522);c.scale(1,.67);c.strokeStyle=lookupFailed?'#855745':'#52775e';c.lineWidth=5;
+      c.beginPath();c.arc(0,0,24,0,turn);c.stroke();
+      c.beginPath();c.moveTo(0,-14);c.lineTo(0,0);c.lineTo(lookupFailed?0:10,lookupFailed?5:6);c.stroke();c.restore();
+    });
+  }
+  function repaint(){paintDesk();paintReader();}
+  repaint();document.fonts.ready.then(()=>{repaint();redraw();});
+  return {desk,reader,update(variant,progress,failed){
+    const active=progress>=.50;
+    if(variant!==booking){booking=variant;started=active;lookupFailed=failed;repaint();}
+    else{
+      if(active!==started){started=active;paintDesk();}
+      if(failed!==lookupFailed){lookupFailed=failed;paintReader();}
+    }
+    carriage.position.set(.03+1.03*progress,-.62,.16);
+  }};
+}
 function ownerChat(redraw){
   const group=new Group(),device=new Group(),glider=paperPlane();
   const body=chip(1.94,2.94,'#171e28',()=>{},.18);
@@ -290,10 +372,12 @@ function ownerChat(redraw){
   // The screen and printed transfers both use alpha around their rounded corners.
   for(const tag of tags)tag.renderOrder=2;
   group.add(device,glider,...tags);
+  let consoleKit;
   const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
   return {group,update(p){
-    const outgoing=p.score>6;
-    const t=outgoing?1:p.delivery;
+    const outgoing=p.score>9;
+    const t=p.score>6?1:p.delivery;
+    const panel=outgoing?1:p.panel,started=outgoing?1:p.started,tracking=outgoing?1:p.tracking;
     group.scale.setScalar(outgoing?p.delivery:1);
     group.visible=p.delivery>.0001;
     if(!group.visible)return;
@@ -305,7 +389,24 @@ function ownerChat(redraw){
     device.visible=enter>.001;
     glider.position.set(-.83+(1-enter)*1.5,.75+(1-enter)*.24+.043*p.sway,.28);
     glider.rotation.set(.16,-.17+.08*p.sway,.32-(1-enter)*.75+.035*p.sway);
-    glider.scale.setScalar(.60*enter);glider.visible=enter>.001;
+    glider.scale.setScalar(.60*enter*(1-panel));glider.visible=enter>.001&&panel<.999;
+    device.position.x-=2.68*panel;device.rotation.y-=.53*panel;
+    device.scale.multiplyScalar(1-panel*.62);device.visible=device.visible&&panel<.999;
+    if(panel>.0001&&!consoleKit){
+      consoleKit=orderConsole(redraw);group.add(consoleKit.desk,consoleKit.reader);
+    }
+    if(consoleKit){
+      const {desk,reader}=consoleKit;
+      desk.visible=panel>.0001&&tracking<.999;
+      reader.visible=tracking>.0001;
+      if(desk.visible||reader.visible)consoleKit.update(p.booking,started,p.lookupFailed);
+      desk.position.set((1-panel)*2.87-tracking*2.83,-(1-panel)*.40,-(1-panel)*.55-.65*tracking);
+      desk.rotation.set(-.28*(1-panel),-.58*(1-panel)+.52*tracking,0);
+      desk.scale.setScalar((.54+.46*panel)*(1-.62*tracking));
+      reader.position.set((1-tracking)*2.65,-(1-tracking)*.48,-(1-tracking)*.50);
+      reader.rotation.set(-.32*(1-tracking),-.7*(1-tracking),0);
+      reader.scale.setScalar(.54+.46*tracking);
+    }
     const flight=smooth(t/.94),arc=Math.sin(Math.PI*flight);
     // Source is the middle of the printed code row on the fully exposed curved sheet.
     const destX=.13+(slot.x-.5)*screenWidth,destY=(.5-slot.y)*screenHeight;
@@ -315,6 +416,16 @@ function ownerChat(redraw){
       tag.position.set(-.49+(destX+.49)*flight-.56*arc,-.76+(destY+.76)*flight+.86*arc,.56+(.12-.56)*flight+.39*arc);
       tag.rotation.set(.08*(1-flight),-.24*arc,.18*arc);
       tag.scale.setScalar(.51+.49*flight+.42*arc);
+      if(panel>0){
+        // Land in the dossier's left-hand well, then cross onto the customer's receipt.
+        const panelX=-.854,panelY=.075,readerY=.12;
+        const arcPanel=Math.sin(panel*Math.PI),arcReader=Math.sin(tracking*Math.PI);
+        tag.position.set(destX+(panelX-destX)*panel-panelX*tracking,
+          destY+(panelY-destY)*panel+(readerY-panelY)*tracking+.42*(arcPanel+arcReader),
+          .12+.04*panel+.56*(arcPanel+arcReader));
+        tag.rotation.set(.14*arcReader,-.28*arcPanel,.12*(arcPanel-arcReader));
+        tag.scale.setScalar(1-.12*panel+.42*tracking+.15*(arcPanel+arcReader));
+      }
     }
   }};
 }

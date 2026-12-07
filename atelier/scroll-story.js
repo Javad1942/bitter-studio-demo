@@ -21,7 +21,7 @@ const shortScreen=matchMedia('(max-height:510px) and (orientation:landscape)');
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*t;
-const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,mx:1.04,my:.73,mz:0};
+const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,mx:1.04,my:.73,mz:0};
 const chapters=[
   rest,
   {...rest,dial:0,band:0,flow:1,mx:.79,my:-.48,mz:.16,pitch:.10,yaw:.03,roll:.13},
@@ -29,14 +29,27 @@ const chapters=[
   {...rest,dial:0,window:1,band:.70,x:.21,y:.19,ink:1,devices:1,mx:-.81,my:-.77,mz:.57,pitch:.15,yaw:-.34,roll:-.10},
   {...rest,dial:0,window:1,band:.96,ink:1,stamp:1,mx:1.31,my:-.52,mz:.30,pitch:.10,yaw:-.13,roll:-.025},
   {...rest,dial:0,band:0,printer:1,feed:1,mx:1.10,my:.89,mz:.23,pitch:-.13,yaw:-.26,roll:.06},
-  {...rest,dial:0,band:0,delivery:1,feed:1,mx:-.83,my:.75,mz:.28,pitch:.055,yaw:-.115,roll:-.045}
+  {...rest,dial:0,band:0,delivery:1,feed:1,mx:-.83,my:.75,mz:.28,pitch:.055,yaw:-.115,roll:-.045},
+  {...rest,dial:0,band:0,delivery:1,panel:1,pitch:.16,yaw:.14,roll:.042},
+  {...rest,dial:0,band:0,delivery:1,panel:1,started:1,pitch:.11,yaw:-.09,roll:-.018},
+  {...rest,dial:0,band:0,delivery:1,panel:1,started:1,tracking:1,pitch:.065,yaw:-.12,roll:-.055}
 ];
 const pose={...rest};
 const handoff=document.querySelector('.handoff-copy');
 const orderCopy=handoff.textContent;
 const deliveryCopy=document.querySelector('.delivery-copy');
 const productMessage=deliveryCopy.textContent;
-let booking=false;
+let booking=false,lookupFailed=false;
+const lookup=document.querySelector('.sample-lookup'),codeInput=lookup.querySelector('input'),result=lookup.querySelector('output');
+lookup.hidden=false;
+const normalizeCode=value=>value.trim().toUpperCase().replace(/–/g,'-');
+lookup.addEventListener('submit',event=>{
+  event.preventDefault();
+  const order=sampleOrder(booking),matches=normalizeCode(codeInput.value)===normalizeCode(order.code);
+  result.textContent=matches?order.detail+' · در حال انجام':'کد نمونه روی رسید '+order.code+' است.';
+  codeInput.setAttribute('aria-invalid',String(!matches));lookupFailed=!matches;schedule();
+});
+codeInput.addEventListener('input',()=>{result.textContent='';codeInput.removeAttribute('aria-invalid');});
 const choice=document.querySelector('.route-choice');
 choice.hidden=false;
 choice.addEventListener('change',event=>{
@@ -47,6 +60,8 @@ choice.addEventListener('change',event=>{
   document.querySelector('.beat-art[data-slip]').src=booking?'booking-slip.webp':'order-slip.webp';
   document.querySelector('.beat-art[data-chat]').src=booking?'booking-message.webp':'owner-message.webp';
   document.querySelector('.delivery-caption bdi').textContent=sampleOrder(booking).code;
+  for(const image of story.querySelectorAll('[data-model]'))image.src=(booking?'booking-':'order-')+image.dataset.model+'.webp';
+  lookupFailed=false;codeInput.value=sampleOrder(booking).code;result.textContent='';codeInput.removeAttribute('aria-invalid');
   deliveryCopy.textContent=booking?'رها برای ساعت ۱۰ وقت طراحی گرفته. ربات اسمش، ساعت جلسه و همون کد روی رسیدش رو توی تلگرام برات می‌فرسته. جزئیات قرار همون‌جاست.':productMessage;
   handoff.textContent=booking?'کسی که وقت گرفته، باید بدونه چه ساعتی منتظرشی. این رسید نمونه، ساعت و کد پیگیری رو کنار هم می‌ذاره. توی پروژهٔ بیتر هم می‌تونی تحویل رسید و اعلان مدیر رو از نزدیک ببینی.':orderCopy;
   if(enabled && lastChapter===1 && !render)still.src=source;
@@ -148,7 +163,7 @@ function draw(now){
   const rotation=leaving*(1-landing)*(1-stationEngagement)*clamp((scrollY-origin-run)/(Math.max(1,document.documentElement.scrollHeight-innerHeight-run)))*Math.PI*2;
   const gain=1-Math.exp(-Math.min(64,now-(previousTime||now-16))/80);
   previousTime=now;tiltX+=(aimX-tiltX)*gain;tiltY+=(aimY-tiltY)*gain;
-  const drawPose={...pose,score,yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking};
+  const drawPose={...pose,score,yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking,lookupFailed};
   if(Math.abs(tiltX-aimX)+Math.abs(tiltY-aimY)>.002)schedule();
   const pixels=size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96);
   idlePose=drawPose;idlePixels=pixels;
@@ -165,6 +180,10 @@ function draw(now){
       beat.style.opacity=active?'1':'0';
       if(active)links[i].setAttribute('aria-current','step');else links[i].removeAttribute('aria-current');
     });
+  }
+  if(middle!==lastChapter && nav.firstElementChild.scrollWidth>nav.firstElementChild.clientWidth){
+    const strip=nav.firstElementChild,a=links[middle].getBoundingClientRect(),box=strip.getBoundingClientRect();
+    if(a.left<box.left||a.right>box.right)strip.scrollLeft+=a.left+a.width/2-box.left-box.width/2;
   }
   if(!render && middle!==lastChapter)still.src=beats[middle].querySelector('.beat-art').getAttribute('src');
   lastChapter=middle;
@@ -192,7 +211,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=delivery'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=tracking'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
