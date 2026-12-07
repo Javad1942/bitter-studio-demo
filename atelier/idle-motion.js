@@ -14,11 +14,15 @@ toggle.addEventListener('click',()=>{
 reduce.addEventListener('change',syncToggle);
 syncToggle();
 
+// The slope of this curve stays positive. The drive accelerates and coasts
+// without stopping, reversing, or accumulating a discontinuity at a loop seam.
+export const spindleAngle=seconds=>seconds*.78-.76*Math.sin(seconds*.83);
+
 // Only repaint a settled, visible model. The interactive render loop retains the
 // last idle phase, so a touch or scroll can take over without a jump.
 export function idleMotion(paint){
   let timer=0,frame=0,last=0,phase=0,visible=false;
-  const interval=matchMedia('(pointer:coarse)').matches?48:32;
+  const interval=matchMedia('(pointer:coarse)').matches?24:16;
   function stop(){
     clearTimeout(timer);cancelAnimationFrame(frame);timer=frame=last=0;
   }
@@ -36,7 +40,7 @@ export function idleMotion(paint){
   }
   function sync(){
     stop();
-    if(!enabled||reduce.matches){phase=0;if(visible&&!document.hidden)paint(phase);}
+    if(reduce.matches){phase=0;if(visible&&!document.hidden)paint(phase);}
     queue(360);
   }
   document.addEventListener('visibilitychange',sync);

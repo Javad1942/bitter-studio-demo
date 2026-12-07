@@ -1,4 +1,4 @@
-import {idleMotion} from './idle-motion.js';
+import {idleMotion,spindleAngle} from './idle-motion.js?v=press';
 const root=document.documentElement;
 const modes=document.querySelector('.modes');
 function setMode(mode){
@@ -68,7 +68,7 @@ function paintDesk(phase){
   const sway=Math.sin(phase*.74);
   assembly.style.setProperty('--pitch',(8*(1-progress)-y*5+.62*sway)+'deg');
   assembly.style.setProperty('--yaw',(-13*(1-progress)+x*9+1.40*Math.sin(phase*.59))+'deg');
-  pointer?.(progress,x+.11*sway,y+.08*Math.sin(phase*.92));
+  pointer?.(progress,x,y,spindleAngle(phase));
 }
 const idle=idleMotion(paintDesk);
 function draw(now){
@@ -102,7 +102,7 @@ async function loadPointer(){
   if(loading||!interactive()||!visible)return;
   loading=true;
   try{
-    const module=await import('./pointer-sculpture.js');
+    const module=await import('./pointer-sculpture.js?v=press');
     if(!interactive()){loading=false;return;}
     pointer=module.makePointer(canvas);
     schedule();

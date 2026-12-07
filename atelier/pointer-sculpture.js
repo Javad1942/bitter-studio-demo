@@ -50,14 +50,18 @@ export function makePointer(canvas) {
   const front=rings.at(-1), crest=[-.16,.06,.26];
   const facets=[[front[0],crest,front[1]],[front[1],crest,front[2]],[front[2],crest,front[5]],[front[5],crest,front[6]],[front[6],crest,front[0]],[front[2],front[5],front[3]],[front[3],front[5],front[4]]];
   group.add(mesh(facets,0xe5dff3,.24));
+  const back=rings[0],heel=[-.16,.06,-.21];
+  const reverse=[[back[1],heel,back[0]],[back[2],heel,back[1]],[back[5],heel,back[2]],
+    [back[6],heel,back[5]],[back[0],heel,back[6]],[back[3],back[5],back[2]],[back[4],back[5],back[3]]];
+  group.add(mesh(reverse,0xb28168,.27));
   scene.add(group);
   let oldSize=0;
   canvas.addEventListener('webglcontextlost',()=>{canvas.hidden=true;canvas.previousElementSibling.hidden=false;});
-  return (progress,x,y)=>{
+  return (progress,x,y,angle)=>{
     const size=canvas.parentElement.clientWidth;
     if(!size||renderer.getContext().isContextLost())return;
     if(oldSize!==size){renderer.setSize(size,size,false);oldSize=size;}
-    group.rotation.set(-.19+y*.2,.36+x*.48-progress*.42,.10-progress*.23);
+    group.rotation.set(-.19+y*.2,.36+x*.48-progress*.42+angle*.72,.10-progress*.23);
     renderer.render(scene,camera);
     canvas.hidden=false;
     canvas.previousElementSibling.hidden=true;

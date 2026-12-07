@@ -1,4 +1,4 @@
-import {idleMotion} from './idle-motion.js';
+import {idleMotion,spindleAngle} from './idle-motion.js?v=press';
 import {sampleOrder} from './order-story.js?v=handover';
 const root=document.documentElement;
 const story=document.querySelector('.composition'),pin=story.querySelector('.story-pin');
@@ -21,13 +21,13 @@ const shortScreen=matchMedia('(max-height:510px) and (orientation:landscape)');
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*t;
-const rest={loop:0,window:0,ink:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,attached:0,opened:0,mx:1.04,my:.73,mz:0};
+const rest={loop:0,pitch:.23,yaw:-.36,roll:-.21,band:.76,x:0,y:0,dial:1,flow:0,palette:0,devices:0,stamp:0,printer:0,feed:0,delivery:0,panel:0,started:0,tracking:0,attached:0,opened:0,mx:1.04,my:.73,mz:0};
 const chapters=[
   rest,
   {...rest,dial:0,band:0,flow:1,mx:.79,my:-.48,mz:.16,pitch:.10,yaw:.03,roll:.13},
   {...rest,dial:0,loop:1,band:.79,palette:1,mx:.025,my:-1.02,mz:.44,y:.32,pitch:.08,yaw:.13,roll:-.05},
-  {...rest,dial:0,window:1,band:.70,x:.21,y:.19,ink:1,devices:1,mx:-.81,my:-.77,mz:.57,pitch:.15,yaw:-.34,roll:-.10},
-  {...rest,dial:0,window:1,band:.96,ink:1,stamp:1,mx:1.31,my:-.52,mz:.30,pitch:.10,yaw:-.13,roll:-.025},
+  {...rest,dial:0,band:0,devices:1,mx:-.81,my:-.77,mz:.57,pitch:.15,yaw:-.34,roll:-.10},
+  {...rest,dial:0,band:0,stamp:1,mx:1.31,my:-.52,mz:.30,pitch:.10,yaw:-.13,roll:-.025},
   {...rest,dial:0,band:0,printer:1,feed:1,mx:1.10,my:.89,mz:.23,pitch:-.13,yaw:-.26,roll:.06},
   {...rest,dial:0,band:0,delivery:1,feed:1,mx:-.83,my:.75,mz:.28,pitch:.055,yaw:-.115,roll:-.045},
   {...rest,dial:0,band:0,delivery:1,panel:1,pitch:.16,yaw:.14,roll:.042},
@@ -130,7 +130,8 @@ let idlePose=null,idlePixels=0;
 function paint(phase){
   if(!render||!idlePose)return;
   const sway=Math.sin(phase*.82),breath=Math.sin(phase*.71);
-  render({...idlePose,sway,yaw:idlePose.yaw+.053*sway,pitch:idlePose.pitch+.022*breath,
+  const spindle=spindleAngle(phase);
+  render({...idlePose,sway,spindle,yaw:idlePose.yaw+.053*sway,pitch:idlePose.pitch+.022*breath,
     roll:idlePose.roll+.017*Math.sin(phase*.57),float:.026*breath},idlePixels);
 }
 const idle=idleMotion(paint);
@@ -243,7 +244,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=handover'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=press'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
