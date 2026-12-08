@@ -1,11 +1,14 @@
 import {loadProduct} from './blender-model.js';
+import {glaze} from './optical-glass.js';
 import {ACESFilmicToneMapping, AmbientLight, DirectionalLight, OrthographicCamera, Scene, WebGLRenderer} from '../sculpture/three-runtime.js';
 import {studioLighting} from '../sculpture/scene.js';
 
 export async function makePointer(canvas) {
   const group=await loadProduct('cursor-punch.glb');
+  glaze(group,{'Oxidised titanium':0x759ca7});
   const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
+  renderer.transmissionResolutionScale=.5;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.65));
   renderer.toneMapping=ACESFilmicToneMapping;
   const scene=new Scene();

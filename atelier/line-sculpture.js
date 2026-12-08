@@ -1,5 +1,6 @@
 import {loadProduct} from './blender-model.js';
 import {castLight} from './cheft-light.js';
+import {glaze} from './optical-glass.js';
 import {
   ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, Mesh,
   MeshPhysicalMaterial, OrthographicCamera, PlaneGeometry, Scene,
@@ -103,11 +104,13 @@ export async function createLine(canvas,redraw){
   const [signature,folio]=await Promise.all([loadProduct('bitter-intaglio.glb?v=idle-dies'),loadProduct('cheft-fold.glb')]);
   const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
+  renderer.transmissionResolutionScale=.5;
   renderer.toneMapping=ACESFilmicToneMapping;
   const scene=new Scene(),group=new Group();
   scene.environment=studioLighting(renderer).texture;
   // The key reflection travels over the inlaid front independently of the case studies.
   const finishes=new Set();
+  glaze(signature,{'Petrol enamel · hand burnished':0x76b8ae});
   const light={sweep:{value:0},strength:{value:0},cool:{value:0}};
   const dies=[];
   signature.traverse(part=>{
@@ -124,6 +127,14 @@ export async function createLine(canvas,redraw){
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
   const band=makeBand(),kit=instruments(redraw,folio);
+  for(const material of band.material){
+    material.clearcoat=1;material.clearcoatRoughness=.09;
+  }
+  kit.group.traverse(part=>{
+    const material=part.material;
+    if(!material?.isMeshPhysicalMaterial||material.map)return;
+    material.clearcoat=1;material.clearcoatRoughness=.1;
+  });
   const transfer=castLight(signature,folio);
   group.add(signature,band,kit.group,transfer.group);
   let resolution=0;

@@ -52,8 +52,8 @@ function paint(now) {
 }
 
 async function makeScene() {
-  const [THREE, {studioLighting}, {loadProduct}] = await Promise.all([
-    import('../sculpture/three-runtime.js'), import('../sculpture/scene.js'), import('./blender-model.js')
+  const [THREE, {studioLighting}, {loadProduct}, {glaze}] = await Promise.all([
+    import('../sculpture/three-runtime.js'), import('../sculpture/scene.js'), import('./blender-model.js'), import('./optical-glass.js')
   ]);
   if (!allowed()) return;
   const contextOptions = {alpha:true, antialias:true, powerPreference:'low-power'};
@@ -62,6 +62,8 @@ async function makeScene() {
   const model = await loadProduct(slug + '-study.glb');
   if (!allowed()) return;
   const renderer = new THREE.WebGLRenderer({canvas, context, ...contextOptions});
+  renderer.transmissionResolutionScale=.5;
+  glaze(model,cup?{'Honey celadon':0xc8a271,'Porcelain interior':0xebdbc6}:{'Hammered silver':0x93afc8});
   renderer.setClearColor(0,0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1.68,1.68,1.68,-1.68,.1,18);

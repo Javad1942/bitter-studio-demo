@@ -102,7 +102,7 @@ async function loadPointer(){
   if(pointer||loading||!interactive()||!visible)return;
   loading=true;
   try{
-    const module=await import('./pointer-sculpture.js?v=die');
+    const module=await import('./pointer-sculpture.js?v=glass');
     if(!interactive()){loading=false;return;}
     pointer=await module.makePointer(canvas);
     schedule();
