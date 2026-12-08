@@ -110,6 +110,7 @@ export async function createLine(canvas,redraw){
   scene.environment=studioLighting(renderer).texture;
   // The key reflection travels over the inlaid front independently of the case studies.
   const finishes=new Set();
+  let shell;
   glaze(signature,{'Petrol enamel · hand burnished':0x76b8ae});
   const light={sweep:{value:0},strength:{value:0},cool:{value:0}};
   const dies=[];
@@ -119,10 +120,12 @@ export async function createLine(canvas,redraw){
     if(targets)dies.push({weights:part.morphTargetInfluences,fold:targets['Silk fold'],flower:targets['Five-petal seal']});
     for(const material of [].concat(part.material)){
       material.envMap=scene.environment;
+      if(material.name.startsWith('Petrol enamel'))shell=material;
       if(!finishes.has(material)&&material.name.startsWith('Inlay'))engraveLight(material,light);
       finishes.add(material);
     }
   });
+  const jade=shell.color.clone(),amber=jade.clone().set(0xd38c54),opal=jade.clone().set(0xa6a7d6);
   const key=new DirectionalLight(0xfff0cc,1.7);key.position.set(-2,3,4);
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
@@ -150,6 +153,11 @@ export async function createLine(canvas,redraw){
       const seconds=pose.openingSeconds%18;
       const fold=dieWeight(seconds,1.25)*amount;
       const flower=dieWeight(seconds,9.75)*amount;
+      shell.color.copy(jade).lerp(amber,fold).lerp(opal,flower);
+      shell.transmission=.69-.54*fold-.20*flower;
+      shell.metalness=.08+.63*fold+.10*flower;
+      shell.roughness=.12+.14*fold+.20*flower;
+      shell.clearcoatRoughness=.08+.18*flower;
       // The reflection leads each fold, then leaves a quiet hold at full form.
       const secondPass=seconds>=9;
       const elapsed=seconds-(secondPass?9:.5);

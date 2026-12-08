@@ -1,4 +1,4 @@
-import {idleMotion,spindleAngle} from './idle-motion.js?v=edition';
+import {idleMotion,spindleAngle} from './idle-motion.js?v=patina';
 import {sampleOrder} from './order-story.js?v=handover';
 const root=document.documentElement;
 const story=document.querySelector('.composition'),pin=story.querySelector('.story-pin');
@@ -231,6 +231,7 @@ function draw(now){
   if(Math.abs(tiltX-aimX)+Math.abs(tiltY-aimY)>.002)schedule();
   const pixels=phase<1?openingRes:(size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96));
   drawPose.openingProgress=phase;
+  drawPose.signature=mix(pose.signature,1,landing);
   idlePose=drawPose;idlePixels=pixels;
   paint(idle.phase);
   idle.settle(Boolean(render)&&(phase===0||phase>=2)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
@@ -277,7 +278,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=studio-glass'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=patina'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});

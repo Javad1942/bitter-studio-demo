@@ -22,7 +22,6 @@ export const spindleAngle=seconds=>seconds*.24-.40*Math.sin(seconds*.33);
 // last idle phase, so a touch or scroll can take over without a jump.
 export function idleMotion(paint){
   let timer=0,frame=0,last=0,phase=0,visible=false;
-  const interval=matchMedia('(pointer:coarse)').matches?24:16;
   function stop(){
     clearTimeout(timer);cancelAnimationFrame(frame);timer=frame=last=0;
   }
@@ -33,7 +32,7 @@ export function idleMotion(paint){
   function tick(now){
     frame=0;if(!allowed())return;
     if(last)phase+=Math.min(90,now-last)/1000;
-    last=now;paint(phase);queue(interval);
+    last=now;paint(phase);frame=requestAnimationFrame(tick);
   }
   function settle(inView){
     visible=inView;stop();queue(820);

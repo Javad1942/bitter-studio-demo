@@ -1,4 +1,4 @@
-import {idleMotion,spindleAngle} from './idle-motion.js?v=edition';
+import {idleMotion,spindleAngle} from './idle-motion.js?v=patina';
 const root=document.documentElement;
 const modes=document.querySelector('.modes');
 function setMode(mode){
