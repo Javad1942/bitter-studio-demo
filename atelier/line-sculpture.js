@@ -166,6 +166,10 @@ export async function createLine(canvas,redraw){
       light.sweep.value=(secondPass?1:-1)*(1.55-3.1*eased)+.13*Math.sin(pose.yaw);
       light.strength.value=amount*Math.sin(Math.PI*pass)**2;
       light.cool.value=Number(secondPass);
+      if(pose.contactLight>0){
+        light.sweep.value=-.8+1.9*pose.contactLight;
+        light.strength.value=Math.sin(Math.PI*Math.min(1,pose.contactLight*2));
+      }
       for(const die of dies){
         die.weights[die.fold]=fold;
         die.weights[die.flower]=flower;

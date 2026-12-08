@@ -3,6 +3,20 @@ import {sampleOrder} from './order-story.js?v=handover';
 const root=document.documentElement;
 const story=document.querySelector('.composition'),pin=story.querySelector('.story-pin');
 const slot=story.querySelector('.art-slot'),dock=document.querySelector('.dock');
+const current=document.querySelector('.footer-current'), invitation=current.parentElement;
+const contact=invitation.querySelector('.footer-cta');
+const strands=[...current.children];
+function fitFooterLight(){
+  const box=current.getBoundingClientRect(),seal=dock.getBoundingClientRect(),button=contact.getBoundingClientRect();
+  const x=seal.left-box.left+seal.width*.68,y=seal.top-box.top+seal.height*.57;
+  const end=button.left-box.left+3,base=button.top-box.top+button.height*.54;
+  strands.forEach((path,i)=>{
+    const gap=end-x,spread=i-1;
+    path.setAttribute('d',`M ${x} ${y+spread*2} C ${x+gap*.23} ${y+16+spread*8}, ${x+gap*.48} ${base+18+spread*6}, ${end} ${base+spread*2}`);
+  });
+}
+const footerObserver=new ResizeObserver(fitFooterLight);
+for(const element of [dock,contact,invitation,current])footerObserver.observe(element);
 const beats=[...story.querySelectorAll('.beat')], nav=story.querySelector('.story-nav');
 const links=[...nav.querySelectorAll('a')];
 const last=beats.length-1,stops=beats.map((_,i)=>i/last);
@@ -178,6 +192,10 @@ function draw(now){
   const remaining=document.documentElement.scrollHeight-innerHeight-scrollY;
   const approach=Math.min(innerHeight*.48,destination.height+75);
   const landing=Math.max(smooth((innerHeight-destination.top)/approach),smooth(1-remaining/approach));
+  const runway=Math.max(1,Math.min(innerHeight*.58,document.documentElement.scrollHeight-scrollY-destination.top-approach));
+  const contactLight=landing>=.999?smooth(1-remaining/runway):0;
+  invitation.style.setProperty('--contact-light',contactLight);
+  invitation.style.setProperty('--contact-edge',smooth((contactLight-.76)/.24));
   const slotRect=slot.getBoundingClientRect();
   const edgeSize=Math.min(38,Math.max(19,innerWidth*.03));
   let size=mix(slotRect.width,edgeSize,leaving);
@@ -232,6 +250,7 @@ function draw(now){
   const pixels=phase<1?openingRes:(size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96));
   drawPose.openingProgress=phase;
   drawPose.signature=mix(pose.signature,1,landing);
+  drawPose.contactLight=contactLight;
   idlePose=drawPose;idlePixels=pixels;
   paint(idle.phase);
   idle.settle(Boolean(render)&&(phase===0||phase>=2)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
@@ -278,7 +297,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=patina'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=contact-light'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
