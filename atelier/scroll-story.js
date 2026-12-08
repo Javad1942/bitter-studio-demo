@@ -7,7 +7,7 @@ const beats=[...story.querySelectorAll('.beat')], nav=story.querySelector('.stor
 const links=[...nav.querySelectorAll('a')];
 const last=beats.length-1,stops=beats.map((_,i)=>i/last);
 // Give controls a longer reading window on either side of their chapter marker.
-const holds=beats.map(beat=>beat.querySelector('form,fieldset') ? .16 : .075);
+const holds=beats.map((beat,i)=>i===0?0:beat.querySelector('form,fieldset') ? .16 : .075);
 function storyTime(progress){
   const raw=progress*last,from=Math.min(last-1,Math.floor(raw));
   return from+clamp((raw-from-holds[from])/(1-holds[from]-holds[from+1]));
@@ -147,8 +147,8 @@ function paint(phase){
   if(!render||!idlePose)return;
   // Count only idle time spent on the opening. Dragging freezes the clock,
   // and a completed scroll handoff leaves the seal ready for its next entrance.
-  if(idlePose.signature>=.999)openingSeconds+=Math.max(0,phase-previousIdlePhase);
-  else if(idlePose.signature<=.001)openingSeconds=0;
+  if(idlePose.openingProgress===0)openingSeconds+=Math.max(0,phase-previousIdlePhase);
+  else if(idlePose.openingProgress>=2)openingSeconds=0;
   previousIdlePhase=phase;
   const sway=Math.sin(phase*.42),breath=Math.sin(phase*.36);
   const spindle=spindleAngle(phase);
@@ -230,9 +230,10 @@ function draw(now){
   const drawPose={...pose,score:Math.max(0,score-2),yaw:pose.yaw+tiltX*(1-leaving),pitch:pose.pitch+tiltY*(1-leaving),roll:pose.roll+rotation,booking,lookupFailed,releaseFailed};
   if(Math.abs(tiltX-aimX)+Math.abs(tiltY-aimY)>.002)schedule();
   const pixels=phase<1?openingRes:(size>baseSize*.7?highRes:Math.min(highRes,size>200?512:size>60?256:96));
+  drawPose.openingProgress=phase;
   idlePose=drawPose;idlePixels=pixels;
   paint(idle.phase);
-  idle.settle(Boolean(render)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
+  idle.settle(Boolean(render)&&(phase===0||phase>=2)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
   if(render)root.classList.add('story-rendered');
   traveller.hidden=!render;
   const middle=Math.round(phase);
@@ -276,7 +277,7 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=engraved-light'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=cheft-wire'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});

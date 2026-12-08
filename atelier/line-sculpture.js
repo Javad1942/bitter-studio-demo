@@ -1,4 +1,5 @@
 import {loadProduct} from './blender-model.js';
+import {castLight} from './cheft-light.js';
 import {
   ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, Mesh,
   MeshPhysicalMaterial, OrthographicCamera, PlaneGeometry, Scene,
@@ -123,7 +124,8 @@ export async function createLine(canvas,redraw){
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
   const band=makeBand(),kit=instruments(redraw,folio);
-  group.add(signature,band,kit.group);
+  const transfer=castLight(signature,folio);
+  group.add(signature,band,kit.group,transfer.group);
   let resolution=0;
   return (pose,size)=>{
     if(size!==resolution){renderer.setSize(size,size,false);resolution=size;}
@@ -150,7 +152,7 @@ export async function createLine(canvas,redraw){
         die.weights[die.flower]=flower;
       }
       signature.scale.setScalar(1.09*amount*(1+.30*lift));
-      signature.position.set(-.31*lift*lift,.48*lift*lift,.65*lift);
+      signature.position.set(-.57*lift,.82*lift,.65*lift);
       signature.rotation.y=.46*sweep+1.40*lift*lift;
       signature.rotation.x=.14*fold-.11*flower;
       signature.rotation.z=.046*Math.sin(pose.spindle*.34)+.17*lift-.13*fold+.19*flower;
@@ -165,6 +167,7 @@ export async function createLine(canvas,redraw){
     band.visible=bandSize>.008;
     band.scale.setScalar(bandSize);band.position.set(pose.x,pose.y,.40*pose.dial);
     group.rotation.set(pose.pitch,pose.yaw,pose.roll);
+    transfer.update(pose.openingProgress);
     band.rotation.y=pose.dial*.51*Math.sin(pose.spindle*.64);
     band.rotation.z=pose.spindle*(pose.dial*.64+pose.palette*.28);
     renderer.render(scene,camera);
