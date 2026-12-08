@@ -75,6 +75,29 @@ function dieWeight(seconds,start){
   const travel=Math.min(t,7-t,3)/3;
   return travel*travel*travel*(travel*(travel*6-15)+10);
 }
+// A narrow reflection crosses the casting along its engraved grain. Sample
+// the undeformed surface so it stays registered to the wire as the seal folds.
+function engraveLight(material,light){
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.inlaySweep=light.sweep;
+    shader.uniforms.inlayStrength=light.strength;
+    shader.uniforms.inlayCool=light.cool;
+    shader.vertexShader='varying vec2 vInlayFace;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n vInlayFace = position.xz;'
+    );
+    shader.fragmentShader='varying vec2 vInlayFace;\nuniform float inlaySweep, inlayStrength, inlayCool;\n'
+      +shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        float grain = vInlayFace.x * .82 + vInlayFace.y * .38 + .29 * vInlayFace.y * vInlayFace.y;
+        float across = abs(grain - inlaySweep);
+        float silk = 1.0 - smoothstep(.025, .32, across);
+        float glint = 1.0 - smoothstep(.0, .068, across);
+        vec3 tint = mix(vec3(1.,.57,.23), vec3(.56,.85,1.), inlayCool);
+        totalEmissiveRadiance += tint * inlayStrength * (.34 * silk + .92 * glint);
+      `);
+  };
+}
 export async function createLine(canvas,redraw){
   const [signature,folio]=await Promise.all([loadProduct('bitter-intaglio.glb?v=idle-dies'),loadProduct('cheft-fold.glb')]);
   const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
@@ -84,6 +107,7 @@ export async function createLine(canvas,redraw){
   scene.environment=studioLighting(renderer).texture;
   // The key reflection travels over the inlaid front independently of the case studies.
   const finishes=new Set();
+  const light={sweep:{value:0},strength:{value:0},cool:{value:0}};
   const dies=[];
   signature.traverse(part=>{
     if(!part.isMesh)return;
@@ -91,6 +115,7 @@ export async function createLine(canvas,redraw){
     if(targets)dies.push({weights:part.morphTargetInfluences,fold:targets['Silk fold'],flower:targets['Five-petal seal']});
     for(const material of [].concat(part.material)){
       material.envMap=scene.environment;
+      if(!finishes.has(material)&&material.name.startsWith('Inlay'))engraveLight(material,light);
       finishes.add(material);
     }
   });
@@ -112,6 +137,14 @@ export async function createLine(canvas,redraw){
       const seconds=pose.openingSeconds%18;
       const fold=dieWeight(seconds,1.25)*amount;
       const flower=dieWeight(seconds,9.75)*amount;
+      // The reflection leads each fold, then leaves a quiet hold at full form.
+      const secondPass=seconds>=9;
+      const elapsed=seconds-(secondPass?9:.5);
+      const pass=Math.min(1,Math.max(0,elapsed/3.75));
+      const eased=pass*pass*(3-2*pass);
+      light.sweep.value=(secondPass?1:-1)*(1.55-3.1*eased)+.13*Math.sin(pose.yaw);
+      light.strength.value=amount*Math.sin(Math.PI*pass)**2;
+      light.cool.value=Number(secondPass);
       for(const die of dies){
         die.weights[die.fold]=fold;
         die.weights[die.flower]=flower;
@@ -119,7 +152,8 @@ export async function createLine(canvas,redraw){
       signature.scale.setScalar(1.09*amount*(1+.30*lift));
       signature.position.set(-.31*lift*lift,.48*lift*lift,.65*lift);
       signature.rotation.y=.46*sweep+1.40*lift*lift;
-      signature.rotation.z=.046*Math.sin(pose.spindle*.34)+.17*lift;
+      signature.rotation.x=.14*fold-.11*flower;
+      signature.rotation.z=.046*Math.sin(pose.spindle*.34)+.17*lift-.13*fold+.19*flower;
       for(const finish of finishes){
         finish.envMapRotation.y=-.24*sweep-.20*lift;
         finish.envMapRotation.z=.09*Math.sin(pose.spindle*.28);
