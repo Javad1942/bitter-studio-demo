@@ -1,0 +1,15 @@
+.atelier-order{color-scheme:dark;--paper:transparent;--ink:#f3f5ef;--muted:#c0cec8;--focus:#b9e3d6;--line:#cfe3da36;background:transparent}
+.atelier-order body{background:transparent}
+.atelier-order :is(.topbar,.intro,.proposal-art,.next-step,footer){display:none}
+.atelier-order .summary{position:static;width:100%;margin-top:12px}
+.atelier-order .estimate{background:#172a2c;border:1px solid var(--line);color:var(--ink)}
+.atelier-order .scope{color:var(--muted)}
+.atelier-order main{width:100%;padding:0 12px 12px;margin:0}
+.atelier-order .order-grid{display:block}
+.atelier-order .panel{width:100%;background:transparent;color:var(--ink);border:0;box-shadow:none;padding:14px 8px}
+.atelier-order :is(input,textarea,select,.bitter-pick-trigger,.secondary,.ticket){background:#15292e;color:#eff8f3;border-color:#accdc147}
+.atelier-order .primary{background:#d3e4db;color:#172c29}
+.atelier-order .primary:hover{background:#e5eee7}
+.atelier-order .bitter-pick-list{color:#172126}
+.atelier-order [hidden]{display:none!important}
+
