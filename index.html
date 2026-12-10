@@ -13,7 +13,7 @@
   
   
   
-  <script defer src="index.bundle.js?v=385577d0e8b2"></script>
+  <script defer src="index.bundle.js?v=cbca2113e87e"></script>
   
   
   
@@ -29,7 +29,21 @@
   
   
   
-  <script type="module" src="orbit.js"></script>
+  <script type="module">
+    const game = document.querySelector('#game');
+    let loading;
+    function loadGame() {
+      loading ??= import('./orbit.js').catch(() => {
+        game.querySelector('.orbit-live').textContent = 'بازی بارگذاری نشد. صفحه رو دوباره باز کن.';
+      });
+    }
+    if (location.hash === '#game') loadGame();
+    else {
+      // Resume any queued record claims even when the visitor stays at the top.
+      requestAnimationFrame(() => requestAnimationFrame(loadGame));
+      game.addEventListener('focusin', loadGame, {once:true});
+    }
+  </script>
 <style>
 @font-face{font-family:Vazir;src:url(vazirmatn-400.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Vazir;src:url(vazirmatn-700.woff2) format("woff2");font-weight:700;font-display:swap}

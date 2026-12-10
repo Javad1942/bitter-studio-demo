@@ -88,4 +88,15 @@ function drawIllustration(host, kind) {
   }
   g.lineWidth=1.4; spark(45,48,6,violet);spark(188,47,8,yellow);spark(61,112,4,pink);
 }
-document.querySelectorAll('[data-art]').forEach(host => drawIllustration(host, host.dataset.art));
+const artObserver = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    artObserver.unobserve(target);
+    drawIllustration(target, target.dataset.art);
+  }
+}, {rootMargin:'600px 0px'});
+
+document.querySelectorAll('[data-art]').forEach(host => {
+  if (host.matches('.benefit-art, .plan-art')) artObserver.observe(host);
+  else drawIllustration(host, host.dataset.art);
+});

@@ -298,16 +298,23 @@ async function configure(){
     loading=true;
     try{
       // Start the model downloads alongside the renderer's module graph.
-      for(const file of ['bitter-intaglio.glb?v=idle-dies','cheft-fold.glb']){
+      const files=['cheft-fold.glb'];
+      if(!root.dataset.packedDie || !('DecompressionStream' in window))files.push('bitter-intaglio.glb?v=idle-dies');
+      for(const file of files){
         const hint=document.createElement('link');
         hint.rel='preload';
         hint.as='fetch';
         hint.crossOrigin='anonymous';
         hint.href=new URL('./art/'+file,import.meta.url).href;
-        hint.fetchPriority='low';
+        hint.fetchPriority=file.startsWith('bitter-')?'auto':'low';
         document.head.append(hint);
       }
-      const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=contact-light'),import('../sculpture/gsap-core.js')]);
+      const [{createLine},{gsap}]=await Promise.all([
+        import('./line-sculpture.js?v=fast-start'),
+        import('../sculpture/gsap-core.js'),
+        import('../sculpture/three-runtime.js'),
+        import('./metalwork.js')
+      ]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});

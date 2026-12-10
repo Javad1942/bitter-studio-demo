@@ -144,6 +144,9 @@ projects.forEach((p,index)=>{
   const labelCard=()=>trigger.setAttribute('aria-label',(phoneCards.matches?'پیش‌نمایش موبایل ':'طرح ')+p.name+'، '+p.mood);
   labelCard();phoneCards.addEventListener('change',labelCard);
   trigger.innerHTML=preview(p)+foot({...p,dot:deckAccents[index]},false);
+  const cover=trigger.querySelector('.face img');
+  cover.decoding='async';
+  cover.fetchPriority=index===0?'high':'auto';
   card.querySelector('.face').insertAdjacentHTML('beforeend','<span class="deck-play-hint" aria-hidden="true">پیش‌نمایش</span>');
   card.onclick=event=>{
     if(event.target.closest('.live-card-window'))return;
@@ -175,7 +178,7 @@ stages.forEach(([name,,detail],index)=>{
   const article=document.createElement('article');
   article.innerHTML='<div class="stage-art" data-art="'+stageArt[index]+'"></div><small>قدم '+fa(index+1)+'</small><h3>'+name+'</h3><p>'+detail+'</p>';
   $('steps').append(article);
-  drawIllustration(article.firstElementChild,stageArt[index]);
+  artObserver.observe(article.firstElementChild);
 });
 cardWidth=deck.children[0].offsetWidth;
 showDeck(0);showStep(0);setPause(paused);

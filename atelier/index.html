@@ -1,11 +1,25 @@
 <!doctype html>
-<html lang="fa" dir="rtl" data-mode="dark" data-theme="dark">
+<html data-packed-die="art/die-6bdad1f2014a.b3d" lang="fa" dir="rtl" data-mode="dark" data-theme="dark">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090c13">
   <meta name="description" content="بیتر استودیوی طراحی و توسعهٔ وب است. طراحی یک سایت اختصاصی را روی موبایل و دسکتاپ امتحان کن و برای پروژه‌ات با ما حرف بزن.">
   <title>استودیوی اختصاصی بیتر | طراحی و ساخت وب‌سایت</title>
   <link rel="icon" href="../bitter-mark.svg"><link rel="preload" href="../Estedad-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="art/bitter-intaglio-glass.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="art/bitter-raking-light.webp">
+  <script>
+    const packedDie = document.documentElement.dataset.packedDie;
+    if (packedDie && 'DecompressionStream' in window && !navigator.connection?.saveData &&
+        !matchMedia('(prefers-reduced-motion: reduce), (max-height:510px) and (orientation:landscape)').matches) {
+      const hint = document.createElement('link');
+      hint.rel = 'preload';
+      hint.as = 'fetch';
+      hint.crossOrigin = 'anonymous';
+      hint.href = packedDie;
+      document.head.append(hint);
+    }
+  </script>
   <script type="module" src="scroll-story.js?v=contact-light"></script><script src="workbench.js?v=patina" type="module"></script>
   
   <link rel="modulepreload" href="idle-motion.js?v=patina">
@@ -459,5 +473,9 @@ body:has(.project-dialog[open]){overflow:hidden}
   <a class="standalone-order" href="../order.html?plan=custom">باز کردن فرم در صفحهٔ جدا ↗</a>
 </dialog>
 <script type="module" src="project-dialog.js"></script>
-<script type="module" async fetchpriority="low" src="glisse-ui.js"></script>
+<script type="module">
+  requestAnimationFrame(() => requestAnimationFrame(() => import('./glisse-ui.js').catch(() => {
+    // The native controls remain available when the glass enhancement fails.
+  })));
+</script>
 </body></html>

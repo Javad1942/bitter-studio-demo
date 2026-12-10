@@ -129,21 +129,32 @@ export async function createLine(canvas,redraw){
   const key=new DirectionalLight(0xfff0cc,1.7);key.position.set(-2,3,4);
   scene.add(key,new AmbientLight(0xdad7ee,.55),group);
   const camera=new OrthographicCamera(-1.72,1.72,1.72,-1.72,.1,20);camera.position.z=7;
-  const band=makeBand(),kit=instruments(redraw,folio);
-  for(const material of band.material){
-    material.clearcoat=1;material.clearcoatRoughness=.09;
+  group.add(signature);
+  let band,kit,transfer;
+  function prepareChapters(){
+    if(kit)return;
+    band=makeBand();
+    kit=instruments(redraw,folio);
+    for(const material of band.material){
+      material.clearcoat=1;material.clearcoatRoughness=.09;
+    }
+    kit.group.traverse(part=>{
+      const material=part.material;
+      if(!material?.isMeshPhysicalMaterial||material.map)return;
+      material.clearcoat=1;material.clearcoatRoughness=.1;
+    });
+    transfer=castLight(signature,folio);
+    group.add(band,kit.group,transfer.group);
   }
-  kit.group.traverse(part=>{
-    const material=part.material;
-    if(!material?.isMeshPhysicalMaterial||material.map)return;
-    material.clearcoat=1;material.clearcoatRoughness=.1;
+  // Give the opening die its first frame before constructing the later scenes.
+  // A deep link or an immediate swipe takes priority over the idle callback.
+  requestAnimationFrame(()=>{
+    if(window.requestIdleCallback)requestIdleCallback(prepareChapters,{timeout:1000});
+    else setTimeout(prepareChapters,32);
   });
-  const transfer=castLight(signature,folio);
-  group.add(signature,band,kit.group,transfer.group);
   let resolution=0;
   return (pose,size)=>{
     if(size!==resolution){renderer.setSize(size,size,false);resolution=size;}
-    band.morphTargetInfluences[0]=pose.loop;
     group.position.y=pose.float;
     signature.visible=pose.signature>.001;
     if(signature.visible){
@@ -184,12 +195,18 @@ export async function createLine(canvas,redraw){
         finish.envMapRotation.z=.09*Math.sin(pose.spindle*.28);
       }
     }
+    group.rotation.set(pose.pitch,pose.yaw,pose.roll);
+    if(!kit && pose.openingProgress===0){
+      renderer.render(scene,camera);
+      return;
+    }
+    prepareChapters();
+    band.morphTargetInfluences[0]=pose.loop;
     kit.group.visible=pose.signature<.999;
     if(kit.group.visible)kit.update(pose);
     const bandSize=pose.band*(1-pose.dial);
     band.visible=bandSize>.008;
     band.scale.setScalar(bandSize);band.position.set(pose.x,pose.y,.40*pose.dial);
-    group.rotation.set(pose.pitch,pose.yaw,pose.roll);
     transfer.update(pose.openingProgress);
     band.rotation.y=pose.dial*.51*Math.sin(pose.spindle*.64);
     band.rotation.z=pose.spindle*(pose.dial*.64+pose.palette*.28);
