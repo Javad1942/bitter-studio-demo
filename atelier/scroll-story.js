@@ -297,6 +297,16 @@ async function configure(){
   if(!render){
     loading=true;
     try{
+      // Start the model downloads alongside the renderer's module graph.
+      for(const file of ['bitter-intaglio.glb?v=idle-dies','cheft-fold.glb']){
+        const hint=document.createElement('link');
+        hint.rel='preload';
+        hint.as='fetch';
+        hint.crossOrigin='anonymous';
+        hint.href=new URL('./art/'+file,import.meta.url).href;
+        hint.fetchPriority='low';
+        document.head.append(hint);
+      }
       const [{createLine},{gsap}]=await Promise.all([import('./line-sculpture.js?v=contact-light'),import('../sculpture/gsap-core.js')]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);

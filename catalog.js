@@ -148,7 +148,7 @@ function templateShot(p){return 'templates/'+p.slug+'/card.webp'}
 
 function preview(p) {
   if(p.template)return '<div class="face template-face" aria-hidden="true"><img draggable="false" src="'+templateShot(p)+'" alt=""></div>';
-  const artwork = p.img ? '<img src="concept-' + p.img + '.webp" alt="" draggable="false">' :
+  const artwork = p.img ? '<img loading="lazy" decoding="async" src="concept-' + p.img + '.webp" alt="" draggable="false">' :
     '<span class="' + (p.style === 'poster' ? 'poster-art' : p.style === 'playful' ? 'playful-art' : 'sample-art') + '"></span>';
   return '<div aria-hidden="true" class="face ' + p.style + '" style="--face-ink:' + p.ink + ';--face-bg:' + p.bg + '">' + artwork +
     '<div class="microbar"><b>' + p.name + '</b><small>' + p.sub + '</small></div><div class="face-title">' + p.title + '</div><span class="face-action">' + p.action + '</span></div>';
@@ -682,10 +682,7 @@ function mountDesignCatalogue({homepage=false,onDialogChange=()=>{}} = {}) {
   const filters = ['search','mood','field'];
   let selected = 0;
 
-  const cardElements=new Map(galleryDesigns.map(project=>{
-    const tile=designTile(project);tile.id='template-'+project.slug;gallery.append(tile);
-    return [project,tile];
-  }));
+  const cardElements=new Map();
   const openBrief=mountProjectBrief(onDialogChange);
   const moodSelect=byId('mood'),fieldSelect=byId('field'),search=byId('search');
   if(homepage){
@@ -721,6 +718,12 @@ function mountDesignCatalogue({homepage=false,onDialogChange=()=>{}} = {}) {
     refreshMood(new Map([...moodSelect.options].map(o=>[o.value,o.value?availableMood.filter(p=>p.mood===o.value).length:availableMood.length])));
     refreshFields(new Map([...fieldSelect.options].map(o=>[o.value,availableFields.filter(p=>matchesField(p,o.value)).length])));
     const visible=new Set(homepage&&!query&&!mood&&!field?shown.slice(0,12):shown);
+    for(const project of visible){
+      if(cardElements.has(project))continue;
+      const tile=designTile(project);
+      tile.id='template-'+project.slug;
+      cardElements.set(project,tile);
+    }
     for(const [project,card] of cardElements){
       card.hidden=!visible.has(project);
       if(card.hidden && currentStrip && card.contains(currentStrip.button))stopPhoneStrip();
@@ -731,11 +734,11 @@ function mountDesignCatalogue({homepage=false,onDialogChange=()=>{}} = {}) {
         if(link.href!==url.href)link.href=url.href;
       }
     }
-    const order=items.map(p=>p.slug).join('|');
+    const order=Array.from(visible,p=>p.slug).join('|');
     if(order!==lastOrder){
       // Moving only visible cards avoids recreating focus targets or fetching their images again.
       let position=gallery.firstElementChild;
-      for(const p of items){
+      for(const p of visible){
         const node=cardElements.get(p);
         if(node!==position)gallery.insertBefore(node,position);
         position=node.nextElementSibling;
