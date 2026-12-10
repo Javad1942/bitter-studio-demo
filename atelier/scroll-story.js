@@ -166,7 +166,7 @@ function paint(phase){
   previousIdlePhase=phase;
   const sway=Math.sin(phase*.42),breath=Math.sin(phase*.36);
   const spindle=spindleAngle(phase);
-  render({...idlePose,sway,spindle,openingSeconds,yaw:idlePose.yaw+.053*sway,pitch:idlePose.pitch+.022*breath,
+  return render({...idlePose,sway,spindle,openingSeconds,yaw:idlePose.yaw+.053*sway,pitch:idlePose.pitch+.022*breath,
     roll:idlePose.roll+.017*Math.sin(phase*.29),float:.026*breath},idlePixels);
 }
 const idle=idleMotion(paint);
@@ -252,10 +252,17 @@ function draw(now){
   drawPose.signature=mix(pose.signature,1,landing);
   drawPose.contactLight=contactLight;
   idlePose=drawPose;idlePixels=pixels;
-  paint(idle.phase);
-  idle.settle(Boolean(render)&&(phase===0||phase>=2)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
-  if(render)root.classList.add('story-rendered');
-  traveller.hidden=!render;
+  const painted=paint(idle.phase);
+  idle.settle(painted&&(phase===0||phase>=2)&&size>64&&cy+size/2>0&&cy-size/2<innerHeight&&!startTouch);
+  if(painted && !root.classList.contains('story-rendered')){
+    root.classList.add('story-rendered');
+    window.dispatchEvent(new Event('atelier-ready'));
+  }
+  if(!painted && root.classList.contains('story-rendered')){
+    root.classList.remove('story-rendered');
+    window.dispatchEvent(new Event('atelier-static'));
+  }
+  traveller.hidden=!painted;
   const middle=Math.round(phase);
   nav.style.setProperty('--read',progress);
   if(lastChapter!==middle){
@@ -271,7 +278,7 @@ function draw(now){
     const strip=nav.firstElementChild,a=links[middle].getBoundingClientRect(),box=strip.getBoundingClientRect();
     if(a.left<box.left||a.right>box.right)strip.scrollLeft+=a.left+a.width/2-box.left-box.width/2;
   }
-  if(!render && middle>0 && middle!==lastChapter)still.src=beats[middle].querySelector('.beat-art').getAttribute('src');
+  if(!painted && middle>0 && middle!==lastChapter)still.src=beats[middle].querySelector('.beat-art').getAttribute('src');
   lastChapter=middle;
 }
 function turnOff(){
@@ -279,6 +286,7 @@ function turnOff(){
   enabled=false;tiltX=tiltY=aimX=aimY=0;startTouch=null;cancelAnimationFrame(frame);frame=0;lastChapter=-1;
   traveller.hidden=true;nav.hidden=true;pin.removeAttribute('data-opening');
   root.classList.remove('story-rendered','scored');
+  window.dispatchEvent(new Event('atelier-static'));
   beats.forEach((beat,i)=>{markers[i].removeAttribute('id');beat.id=markers[i].dataset.target;beat.inert=false;beat.removeAttribute('style');});
   // Changing the opening's height also moves the following workbench.
   window.dispatchEvent(new Event('atelier-layout'));
@@ -297,23 +305,11 @@ async function configure(){
   if(!render){
     loading=true;
     try{
-      // Start the model downloads alongside the renderer's module graph.
-      const files=['cheft-fold.glb'];
-      if(!root.dataset.packedDie || !('DecompressionStream' in window))files.push('bitter-intaglio.glb?v=idle-dies');
-      for(const file of files){
-        const hint=document.createElement('link');
-        hint.rel='preload';
-        hint.as='fetch';
-        hint.crossOrigin='anonymous';
-        hint.href=new URL('./art/'+file,import.meta.url).href;
-        hint.fetchPriority=file.startsWith('bitter-')?'auto':'low';
-        document.head.append(hint);
-      }
+      // Start GPU initialization while the modules and die are still in flight.
+      if(!canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'}))throw new Error('WebGL unavailable');
       const [{createLine},{gsap}]=await Promise.all([
-        import('./line-sculpture.js?v=fast-start'),
-        import('../sculpture/gsap-core.js'),
-        import('../sculpture/three-runtime.js'),
-        import('./metalwork.js')
+        import('./line-sculpture.js?v=split'),
+        import('../sculpture/gsap-core.js')
       ]);
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
@@ -324,7 +320,10 @@ async function configure(){
         timeline.to(pose,{feed,duration:feed ? .62 : 1},i+(feed ? .38 : 0));
       });
       schedule();
-    }catch{traveller.hidden=true;}finally{loading=false;}
+    }catch{
+      traveller.hidden=true;
+      window.dispatchEvent(new Event('atelier-static'));
+    }finally{loading=false;}
   }
 
 }

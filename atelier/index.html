@@ -1,32 +1,40 @@
 <!doctype html>
-<html data-packed-die="art/die-6bdad1f2014a.b3d" lang="fa" dir="rtl" data-mode="dark" data-theme="dark">
+<html data-opening-die="art/die-65548a9c1944.b3d" data-shapes="art/die-2d2fa98148be.b3d" lang="fa" dir="rtl" data-mode="dark" data-theme="dark">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090c13">
   <meta name="description" content="بیتر استودیوی طراحی و توسعهٔ وب است. طراحی یک سایت اختصاصی را روی موبایل و دسکتاپ امتحان کن و برای پروژه‌ات با ما حرف بزن.">
   <title>استودیوی اختصاصی بیتر | طراحی و ساخت وب‌سایت</title>
-  <link rel="icon" href="../bitter-mark.svg"><link rel="preload" href="../Estedad-Variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="art/bitter-intaglio-glass.webp" fetchpriority="high">
-  <link rel="preload" as="image" href="art/bitter-raking-light.webp">
+  <link rel="icon" href="../bitter-mark.svg">
   <script>
-    const packedDie = document.documentElement.dataset.packedDie;
-    if (packedDie && 'DecompressionStream' in window && !navigator.connection?.saveData &&
+    const packedDie = document.documentElement.dataset.openingDie;
+    if (!navigator.connection?.saveData &&
         !matchMedia('(prefers-reduced-motion: reduce), (max-height:510px) and (orientation:landscape)').matches) {
-      const hint = document.createElement('link');
-      hint.rel = 'preload';
-      hint.as = 'fetch';
-      hint.crossOrigin = 'anonymous';
-      hint.href = packedDie;
-      document.head.append(hint);
+      function prime(href, model = false) {
+        const hint = document.createElement('link');
+        hint.rel = model ? 'preload' : 'modulepreload';
+        if (model) hint.as = 'fetch';
+        hint.crossOrigin = 'anonymous';
+        hint.fetchPriority = 'high';
+        hint.href = href;
+        document.head.append(hint);
+      }
+      prime('../sculpture/three-runtime.js');
+      if (packedDie && 'DecompressionStream' in window) prime(packedDie, true);
+      prime('line-sculpture.js?v=split');
+      prime('../sculpture/gsap-core.js');
+      prime('../sculpture/scene.js');
+      document.documentElement.classList.add('starting-die');
     }
   </script>
-  <script type="module" src="scroll-story.js?v=contact-light"></script><script src="workbench.js?v=patina" type="module"></script>
+  <script type="module" src="scroll-story.js?v=split"></script><script src="workbench.js?v=patina" type="module"></script>
   
   <link rel="modulepreload" href="idle-motion.js?v=patina">
   <link rel="modulepreload" href="order-story.js?v=handover">
   
 <style>
 @font-face{font-family:Estedad;src:url(../Estedad-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Estedad;src:url(Estedad-fa.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0020-007E,U+00A0-00BB,U+00D7,U+060C,U+061B,U+061F-063A,U+0640-0655,U+0660-066C,U+067E,U+0686,U+0698,U+06A9,U+06AF,U+06C0,U+06CC,U+06F0-06F9,U+2000-206F,U+2190-2199,U+21B3}
 :root{color-scheme:dark;--bg:#090c13;--ink:#f2eee8;--muted:#b5b4bc;--panel:#121720;--line:#c3c4d326;--lilac:#c2b6db;--accent:#e5b28a;--grid:#ffffff0b;--pad:clamp(20px,5vw,96px);--ease:cubic-bezier(.23,1,.32,1)}
 :root[data-mode=graphite]{--bg:#121112;--panel:#201c1c;--muted:#c0b7b2;--lilac:#d3bcbe}
 *{box-sizing:border-box}
@@ -193,6 +201,7 @@ html:not(.scored) .beat .story-action{justify-self:start}
 .story-pin[data-opening]{background:var(--sheet)}
 .beat.opening{position:relative;isolation:isolate}
 .opening-set{display:none}
+.starting-die .beat:not(.opening) .beat-art{display:none}
 .story-pin{isolation:isolate}
 .beat.opening::before,.scored .opening-set{
  content:"";position:absolute;z-index:-1;pointer-events:none;
@@ -378,7 +387,10 @@ body:has(.project-dialog[open]){overflow:hidden}
 <div class="story-layout">
   <div class="story-copy">
     <article id="signature" class="beat opening">
-      <div class="opening-frame" aria-hidden="true"><img class="beat-art" src="art/bitter-intaglio-glass.webp" width="920" height="920" alt="" fetchpriority="high"></div>
+      <div class="opening-frame" aria-hidden="true">
+        <img class="beat-art" data-poster="art/bitter-intaglio-glass.webp" width="920" height="920" alt="">
+        <noscript><style>[data-poster]{display:none!important}</style><img class="beat-art" src="art/bitter-intaglio-glass.webp" width="920" height="920" alt=""></noscript>
+      </div>
       <div class="opening-foot"><h1 id="studio-name">سایت اختصاصی،<br><em>به امضای تو.</em></h1>
         <div class="opening-links"><a class="story-action" href="#line">از ایده تا سایت <b aria-hidden="true">↓</b></a><a class="story-action" href="../order.html?plan=custom">از پروژه‌ات بگو <b aria-hidden="true">↖</b></a></div>
       </div>
@@ -402,7 +414,7 @@ body:has(.project-dialog[open]){overflow:hidden}
       <a class="story-action" href="#website">ادامه از نگاه رها <b aria-hidden="true">↓</b></a><img class="beat-art" data-model="delivered" src="order-delivered.webp" width="640" height="640" alt="" loading="lazy"></article>
     <article id="website" class="beat"><h2>از روی رسید،<br><em>توی سایت خودش.</em></h2><p>رها لینک رو باز کرد. حالا خودت هم وارد <strong data-site-name>چفت</strong> شو و توی صفحه‌ای که تحویل گرفته بچرخ.</p><a class="story-action released-link" href="../design-preview.html?name=cheft">ورود به سایت چفت ↖</a><img class="beat-art" data-model="website" src="order-website.webp" width="640" height="640" alt="" loading="lazy"></article>
   </div>
-  <div class="story-plate" aria-hidden="true"><div class="registration"><i></i><i></i><i></i><i></i></div><div class="art-slot"><img src="art/cheft-fold.webp" width="640" height="640" alt="" loading="lazy"></div></div>
+  <div class="story-plate" aria-hidden="true"><div class="registration"><i></i><i></i><i></i><i></i></div><div class="art-slot"><img width="640" height="640" alt="" loading="lazy"></div></div>
 </div>
 <nav class="story-nav" aria-label="مراحل شکل‌گیری سایت" hidden><div><a href="#signature">بیتر</a><a href="#line">شناخت</a><a href="#layout">چیدمان</a><a href="#flow">مسیر</a><a href="#form">هویت</a><a href="#prototype">نمونه</a><a href="#site">انتشار</a><a href="#receipt">رسید</a><a href="#telegram">تلگرام</a><a href="#panel">پنل</a><a href="#started">وضعیت</a><a href="#tracking">پیگیری</a><a href="#handover">لینک</a><a href="#delivered">تحویل</a><a href="#website">ورود</a></div><span>با اسکرول دنبال کن ↓</span></nav>
 </div>
@@ -474,8 +486,23 @@ body:has(.project-dialog[open]){overflow:hidden}
 </dialog>
 <script type="module" src="project-dialog.js"></script>
 <script type="module">
-  requestAnimationFrame(() => requestAnimationFrame(() => import('./glisse-ui.js').catch(() => {
-    // The native controls remain available when the glass enhancement fails.
-  })));
+  const poster = document.querySelector('[data-poster]');
+  function showPoster() {
+    document.documentElement.classList.remove('starting-die');
+    if (!document.documentElement.classList.contains('story-rendered')) poster.src = poster.dataset.poster;
+  }
+  if (!document.documentElement.classList.contains('starting-die')) showPoster();
+  else setTimeout(showPoster, 1100);
+  window.addEventListener('atelier-static', showPoster);
+  function enhanceControls() {
+    clearTimeout(glassFallback);
+    window.removeEventListener('atelier-ready', enhanceControls);
+    document.documentElement.classList.remove('starting-die');
+    import('./glisse-ui.js').catch(() => {
+      // The native controls remain available when the glass enhancement fails.
+    });
+  }
+  window.addEventListener('atelier-ready', enhanceControls, {once:true});
+  const glassFallback = setTimeout(enhanceControls, 3000);
 </script>
 </body></html>

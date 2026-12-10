@@ -86,6 +86,7 @@ html:not(.scored) .beat .story-action{justify-self:start}
 .story-pin[data-opening]{background:var(--sheet)}
 .beat.opening{position:relative;isolation:isolate}
 .opening-set{display:none}
+.starting-die .beat:not(.opening) .beat-art{display:none}
 .story-pin{isolation:isolate}
 .beat.opening::before,.scored .opening-set{
  content:"";position:absolute;z-index:-1;pointer-events:none;
