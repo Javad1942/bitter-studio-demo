@@ -10,6 +10,71 @@
 .atelier-order :is(input,textarea,select,.bitter-pick-trigger,.secondary,.ticket){background:#15292e;color:#eff8f3;border-color:#accdc147}
 .atelier-order .primary{background:#d3e4db;color:#172c29}
 .atelier-order .primary:hover{background:#e5eee7}
+.atelier-order .forward::after { background:#26433e; color:#ffe5a7 }
+.atelier-order #new-panel { transform-origin:bottom }
 .atelier-order .bitter-pick-list{color:#172126}
 .atelier-order [hidden]{display:none!important}
+#receipt-code {
+  max-width:100%;
+  min-height:46px;
+  padding:6px 9px;
+  border:1px solid currentColor;
+  border-radius:12px;
+  background:transparent;
+  font:650 clamp(13px,3.8vw,16px)/1.5 ui-monospace,Consolas,monospace;
+  overflow-wrap:anywhere;
+  user-select:text;
+  touch-action:manipulation;
+}
+#receipt-code:active { transform:scale(.98) }
+#copy-note { min-height:1.6em; margin:0 }
+.atelier-order .ticket {
+  background:linear-gradient(115deg,#ffe5a70b,#b2fbea0b);
+  border:1px solid #d6f6f033;
+  box-shadow:inset 0 1px #ffffff12;
+  padding:12px;
+  gap:8px;
+}
+.atelier-order #receipt-code {
+  color:#ffe5a7;
+  background:#101a1bd9;
+  border-color:#ffe5a754;
+}
+.atelier-order .check { color:#ffe5a7; background:#ffe5a714; border:1px solid #ffe5a747 }
+.atelier-order #copy-note { color:#ffe5a7 }
+.atelier-order #submit-order:has(svg) { position:relative; opacity:1 }
+.receipt-ring {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  pointer-events:none;
+  filter:drop-shadow(0 0 4px #f4c888);
+}
+.receipt-ring rect {
+  width:calc(100% - 2px);
+  height:calc(100% - 2px);
+  stroke:#ffe5a7;
+  stroke-width:3;
+  stroke-linecap:round;
+  stroke-dasharray:.22 .78;
+  fill:none;
+}
+.receipt-spark {
+  position:fixed;
+  z-index:5;
+  top:-3px;
+  left:-3px;
+  width:6px;
+  height:6px;
+  pointer-events:none;
+  border-radius:50%;
+  background:#fff9df;
+  box-shadow:0 0 8px 3px #ffe5a7,0 0 28px 10px #f4c88880;
+}
+@media(max-width:480px) {
+  .ticket #code-label { flex-basis:100% }
+  .ticket #copy-code { padding:6px 10px; min-height:44px; font-size:13px }
+}
 
