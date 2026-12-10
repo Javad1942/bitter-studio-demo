@@ -96,6 +96,8 @@ html:not(.scored) .beat .story-action{justify-self:start}
 }
 .scored .opening-set{display:block;inset:0;opacity:1;background:linear-gradient(0deg,var(--sheet) 5%,transparent 28%,transparent 79%,var(--sheet) 98%),url("art/bitter-raking-light.webp") center / cover no-repeat}
 .scored .beat.opening::before{display:none}
+.loading-die .beat.opening::before,.loading-die.scored .opening-set{background-image:none}
+.loading-die body{font-family:Tahoma,sans-serif}
 
 @media(max-width:760px){.opening-set{display:none}
 .story-pin{isolation:isolate}

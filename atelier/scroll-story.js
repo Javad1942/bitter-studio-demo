@@ -311,6 +311,7 @@ async function configure(){
         import('./line-sculpture.js?v=split'),
         import('../sculpture/gsap-core.js')
       ]);
+      window.dispatchEvent(new Event('atelier-runtime'));
       if(reduced.matches||shortScreen.matches||navigator.connection?.saveData)return;
       render=await createLine(canvas,schedule);
       timeline=gsap.timeline({paused:true,defaults:{duration:1,ease:'sine.inOut'}});
